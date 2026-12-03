@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { ProtectedRoute } from '@/components/ProtectedRoute';
 import { VitaleHeader } from '@/components/VitaleHeader';
 import { VitaleFooter } from '@/components/VitaleFooter';
@@ -45,6 +45,8 @@ const OPCOES_GRAVIDADE: Array<{
 export default function SintomasPage() {
   const { firebaseUser } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
+  const triagemConcluidaRef = useRef(false);
 
   const [modoVisao, setModoVisao] = useState<'frente' | 'costas'>('frente');
   const [catalogoSintomas, setCatalogoSintomas] = useState<Sintoma[]>(SINTOMAS_SEED);
@@ -58,6 +60,22 @@ export default function SintomasPage() {
   const [observacoes, setObservacoes] = useState('');
   const [erroValidacao, setErroValidacao] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    if (pathname !== '/sintomas') return;
+    const timer = setTimeout(() => {
+      setEnviando(false);
+      if (triagemConcluidaRef.current) {
+        triagemConcluidaRef.current = false;
+        setRegioesSelecionadas(new Set());
+        setSintomasSelecionadosIds(new Set());
+        setGravidade(null);
+        setObservacoes('');
+        setErroValidacao(null);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [pathname]);
 
   useEffect(() => {
     let ativo = true;
@@ -146,6 +164,13 @@ export default function SintomasPage() {
       return;
     }
 
+    if (sintomasMarcados.length === 0) {
+      setErroValidacao(
+        'Não foi possível localizar os sintomas selecionados. Marque-os novamente para continuar.'
+      );
+      return;
+    }
+
     if (!firebaseUser) {
       setErroValidacao('Sua sessão expirou. Entre novamente para concluir a triagem.');
       return;
@@ -159,6 +184,7 @@ export default function SintomasPage() {
         gravidade: parsed.data.gravidade,
         observacoes: parsed.data.observacoes,
       });
+      triagemConcluidaRef.current = true;
       router.push(`/recomendacoes/${avaliacaoId}`);
     } catch (error) {
       setErroValidacao(
@@ -166,6 +192,7 @@ export default function SintomasPage() {
           ? error.message
           : 'Não foi possível salvar sua triagem agora. Tente novamente em instantes.'
       );
+    } finally {
       setEnviando(false);
     }
   }

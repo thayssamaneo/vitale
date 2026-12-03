@@ -5,7 +5,6 @@ import {
   getDoc,
   getDocs,
   limit,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -16,9 +15,10 @@ import { getFirebaseDb } from '@/lib/firebase';
 import {
   ESPECIALIDADES_SEED,
   RECOMENDACOES_SEED,
+  RECOMENDACAO_PADRAO_POSTURA,
   SINTOMAS_SEED,
 } from '@/lib/seedData';
-import {
+import type {
   AvaliacaoSintomas,
   Especialidade,
   Gravidade,
@@ -27,10 +27,22 @@ import {
   SintomaSelecionadoResumo,
 } from '@/types/vitale';
 
-// Converte Timestamp do Firestore ou string para ISO string legível
-function normalizeTimestamp(value: unknown): string {
+// Converte Timestamp do Firestore, objeto serializado ou string para ISO string legível
+export function normalizeTimestamp(value: unknown): string {
   if (value instanceof Timestamp) {
     return value.toDate().toISOString();
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  if (typeof value === 'object' && value !== null) {
+    const maybeTs = value as { toDate?: () => Date; seconds?: number };
+    if (typeof maybeTs.toDate === 'function') {
+      return maybeTs.toDate().toISOString();
+    }
+    if (typeof maybeTs.seconds === 'number') {
+      return new Date(maybeTs.seconds * 1000).toISOString();
+    }
   }
   if (typeof value === 'string') {
     return value;
@@ -113,9 +125,9 @@ export async function fetchMedicalCatalog(): Promise<{
     const recomendacoes = recSnap.empty
       ? RECOMENDACOES_SEED
       : recSnap.docs.map((d) => ({
-          ...(d.data() as Omit<Recomendacao, 'id'>),
-          id: d.id,
-        }));
+        ...(d.data() as Omit<Recomendacao, 'id'>),
+        id: d.id,
+      }));
 
     return { especialidades, sintomas, recomendacoes };
   } catch {
@@ -125,6 +137,74 @@ export async function fetchMedicalCatalog(): Promise<{
       recomendacoes: RECOMENDACOES_SEED,
     };
   }
+}
+
+// Ordena avaliações por data/hora decrescente e limita a quantidade exibida
+export function sortAndLimitEvaluations(
+  avaliacoes: AvaliacaoSintomas[],
+  maxItems = 5
+): AvaliacaoSintomas[] {
+  return [...avaliacoes]
+    .sort((a, b) => {
+      const timeA = Date.parse(a.data_hora) || 0;
+      const timeB = Date.parse(b.data_hora) || 0;
+      return timeB - timeA;
+    })
+    .slice(0, maxItems);
+}
+
+// Resolve especialidades médicas únicas a partir dos sintomas selecionados
+export function resolveEspecialidadesIndicadas(
+  avaliacao: AvaliacaoSintomas | null,
+  sintomasCatalogo: Sintoma[],
+  especialidades: Especialidade[]
+): Especialidade[] {
+  if (!avaliacao) return [];
+  const espIds = new Set<string>();
+
+  for (const item of avaliacao.sintomas_selecionados) {
+    if (item.especialidade_id) {
+      espIds.add(item.especialidade_id);
+    } else {
+      const sin = sintomasCatalogo.find((s) => s.id === item.sintoma_id);
+      if (sin) espIds.add(sin.especialidade_id);
+    }
+  }
+
+  const encontradas = especialidades.filter((e) => espIds.has(e.id));
+  if (encontradas.length === 0) {
+    return especialidades.slice(0, 1);
+  }
+  return encontradas;
+}
+
+// Filtra recomendações pelos sintomas escolhidos e gravidade relatada
+export function resolveRecomendacoesFiltradas(
+  avaliacao: AvaliacaoSintomas | null,
+  recomendacoesCatalogo: Recomendacao[]
+): Recomendacao[] {
+  if (!avaliacao) return [];
+  const idsSelecionados = new Set(
+    avaliacao.sintomas_selecionados.map((s) => s.sintoma_id)
+  );
+
+  const exatas = recomendacoesCatalogo.filter(
+    (rec) =>
+      idsSelecionados.has(rec.sintoma_id) &&
+      rec.gravidade_alvo === avaliacao.gravidade_geral
+  );
+
+  const porSintoma =
+    exatas.length > 0
+      ? exatas
+      : recomendacoesCatalogo.filter((rec) =>
+        idsSelecionados.has(rec.sintoma_id)
+      );
+
+  if (porSintoma.length === 0) {
+    return [RECOMENDACAO_PADRAO_POSTURA];
+  }
+  return porSintoma;
 }
 
 // Cria um registro de avaliação de sintomas na coleção `avaliacoes_sintomas`
@@ -141,13 +221,20 @@ export async function createSymptomEvaluation(params: {
     );
   }
 
+  if (!params.sintomas || params.sintomas.length === 0) {
+    throw new Error(
+      'Selecione pelo menos um sintoma antes de concluir a triagem.'
+    );
+  }
+
+  // Evita valores `undefined` que são rejeitados pelo `addDoc` do Cloud Firestore
   const sintomasSelecionados: SintomaSelecionadoResumo[] = params.sintomas.map(
     (s) => ({
       sintoma_id: s.id,
       nome: s.nome,
       area_vital: Boolean(s.area_vital),
-      regiao_corporal: s.regiao_corporal,
-      especialidade_id: s.especialidade_id,
+      ...(s.regiao_corporal ? { regiao_corporal: s.regiao_corporal } : {}),
+      ...(s.especialidade_id ? { especialidade_id: s.especialidade_id } : {}),
     })
   );
 
@@ -195,35 +282,32 @@ export async function fetchEvaluationById(
   };
 }
 
-// Lista histórico recente de avaliações do usuário (para exibição opcional no perfil)
+// Lista histórico recente de avaliações do usuário usando índice simples (sem exigir índice composto)
 export async function fetchUserEvaluationHistory(
   usuarioId: string
 ): Promise<AvaliacaoSintomas[]> {
   const db = getFirebaseDb();
   if (!db) return [];
 
-  try {
-    const q = query(
-      collection(db, 'avaliacoes_sintomas'),
-      where('usuario_id', '==', usuarioId),
-      orderBy('data_hora', 'desc'),
-      limit(5)
-    );
-    const snap = await getDocs(q);
-    return snap.docs.map((d) => {
-      const data = d.data();
-      return {
-        id: d.id,
-        usuario_id: data.usuario_id as string,
-        data_hora: normalizeTimestamp(data.data_hora),
-        sintomas_selecionados:
-          (data.sintomas_selecionados as SintomaSelecionadoResumo[]) || [],
-        gravidade_geral: (data.gravidade_geral as Gravidade) || 'leve',
-        emergencia_acionada: Boolean(data.emergencia_acionada),
-        observacoes: (data.observacoes as string) || '',
-      };
-    });
-  } catch {
-    return [];
-  }
+  const q = query(
+    collection(db, 'avaliacoes_sintomas'),
+    where('usuario_id', '==', usuarioId)
+  );
+  const snap = await getDocs(q);
+
+  const lista = snap.docs.map((d) => {
+    const data = d.data();
+    return {
+      id: d.id,
+      usuario_id: data.usuario_id as string,
+      data_hora: normalizeTimestamp(data.data_hora),
+      sintomas_selecionados:
+        (data.sintomas_selecionados as SintomaSelecionadoResumo[]) || [],
+      gravidade_geral: (data.gravidade_geral as Gravidade) || 'leve',
+      emergencia_acionada: Boolean(data.emergencia_acionada),
+      observacoes: (data.observacoes as string) || '',
+    };
+  });
+
+  return sortAndLimitEvaluations(lista, 5);
 }

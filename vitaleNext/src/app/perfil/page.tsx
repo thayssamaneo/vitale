@@ -47,6 +47,8 @@ export default function PerfilPage() {
 
   // Histórico recente de triagens do usuário
   const [historico, setHistorico] = useState<AvaliacaoSintomas[]>([]);
+  const [carregandoHistorico, setCarregandoHistorico] = useState(false);
+  const [erroHistorico, setErroHistorico] = useState<string | null>(null);
 
   useEffect(() => {
     if (usuario) {
@@ -62,11 +64,29 @@ export default function PerfilPage() {
   useEffect(() => {
     let ativo = true;
     if (!firebaseUser) return;
-    fetchUserEvaluationHistory(firebaseUser.uid).then((lista) => {
-      if (ativo) setHistorico(lista);
-    });
+
+    const timer = setTimeout(() => {
+      if (!ativo) return;
+      setCarregandoHistorico(true);
+      setErroHistorico(null);
+
+      fetchUserEvaluationHistory(firebaseUser.uid)
+        .then((lista) => {
+          if (ativo) setHistorico(lista);
+        })
+        .catch(() => {
+          if (ativo) {
+            setErroHistorico('Não foi possível carregar suas últimas triagens.');
+          }
+        })
+        .finally(() => {
+          if (ativo) setCarregandoHistorico(false);
+        });
+    }, 0);
+
     return () => {
       ativo = false;
+      clearTimeout(timer);
     };
   }, [firebaseUser]);
 
@@ -317,32 +337,54 @@ export default function PerfilPage() {
                     <span>Últimas Triagens</span>
                   </h3>
 
-                  {historico.length === 0 ? (
+                  {carregandoHistorico ? (
+                    <p role="status" className="text-[16px] text-on-surface-variant">
+                      Carregando seu histórico de triagens...
+                    </p>
+                  ) : erroHistorico ? (
+                    <p role="alert" className="text-[16px] text-error font-medium">
+                      {erroHistorico}
+                    </p>
+                  ) : historico.length === 0 ? (
                     <p className="text-[16px] text-on-surface-variant">
                       Você ainda não registrou nenhuma triagem nesta conta.
                     </p>
                   ) : (
                     <ul className="space-y-3">
-                      {historico.map((item) => (
-                        <li key={item.id}>
-                          <Link
-                            href={`/recomendacoes/${item.id}`}
-                            className="block p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors border border-outline-variant/30"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <span className="text-[16px] font-bold text-on-surface capitalize">
-                                Gravidade {item.gravidade_geral}
-                              </span>
-                              <span className="text-[16px] text-primary font-semibold">
-                                Ver
-                              </span>
-                            </div>
-                            <p className="text-[16px] text-on-surface-variant truncate">
-                              {item.sintomas_selecionados.map((s) => s.nome).join(', ')}
-                            </p>
-                          </Link>
-                        </li>
-                      ))}
+                      {historico.map((item) => {
+                        const dataItem = new Date(item.data_hora);
+                        const dataFormatada = Number.isNaN(dataItem.getTime())
+                          ? ''
+                          : dataItem.toLocaleString('pt-BR', {
+                              dateStyle: 'short',
+                              timeStyle: 'short',
+                            });
+                        return (
+                          <li key={item.id}>
+                            <Link
+                              href={`/recomendacoes/${item.id}`}
+                              className="block p-3.5 rounded-xl bg-surface-container-low hover:bg-surface-container transition-colors border border-outline-variant/30 space-y-1"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[16px] font-bold text-on-surface capitalize">
+                                  Gravidade {item.gravidade_geral}
+                                </span>
+                                <span className="text-[16px] text-primary font-semibold">
+                                  Ver
+                                </span>
+                              </div>
+                              {dataFormatada && (
+                                <p className="text-[16px] text-on-surface-variant">
+                                  {dataFormatada}
+                                </p>
+                              )}
+                              <p className="text-[16px] text-on-surface-variant truncate">
+                                {item.sintomas_selecionados.map((s) => s.nome).join(', ')}
+                              </p>
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   )}
                 </div>

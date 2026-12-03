@@ -126,13 +126,13 @@ export function AnatomicalMap({
     },
     ...(modoVisao === 'frente'
       ? [
-          {
-            id: 'estomago' as RegiaoCorporalId,
-            label: 'Estômago',
-            positionClass: 'left-[50%] top-[38%] -translate-x-1/2 -translate-y-1/2',
-            labelSide: 'right' as const,
-          },
-        ]
+        {
+          id: 'estomago' as RegiaoCorporalId,
+          label: 'Estômago',
+          positionClass: 'left-[50%] top-[38%] -translate-x-1/2 -translate-y-1/2',
+          labelSide: 'right' as const,
+        },
+      ]
       : []),
     {
       id: 'bracos',
@@ -181,11 +181,10 @@ export function AnatomicalMap({
           </span>
         </div>
         <span
-          className={`text-[16px] px-3 py-1 rounded-full font-semibold ${
-            regioesSelecionadas.size > 0
-              ? 'bg-primary-fixed text-on-primary-fixed-variant'
-              : 'bg-surface-container text-on-surface-variant'
-          }`}
+          className={`text-[16px] px-3 py-1 rounded-full font-semibold ${regioesSelecionadas.size > 0
+            ? 'bg-primary-fixed text-on-primary-fixed-variant'
+            : 'bg-surface-container text-on-surface-variant'
+            }`}
         >
           {regioesSelecionadas.size}{' '}
           {regioesSelecionadas.size === 1 ? 'área' : 'áreas'}
@@ -274,22 +273,19 @@ export function AnatomicalMap({
               className={`group absolute ${spot.positionClass} min-w-[48px] min-h-[48px] flex items-center justify-center cursor-pointer rounded-full`}
             >
               <span
-                className={`relative flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-lowest shadow-md border-2 transition-transform duration-200 group-hover:scale-110 ${
-                  selecionado
-                    ? 'scale-115 border-secondary-container shadow-lg'
-                    : 'border-outline-variant'
-                }`}
+                className={`relative flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-lowest shadow-md border-2 transition-transform duration-200 group-hover:scale-110 ${selecionado
+                  ? 'scale-115 border-secondary-container shadow-lg'
+                  : 'border-outline-variant'
+                  }`}
               >
                 <span
-                  className={`w-4 h-4 rounded-full transition-colors duration-200 ${
-                    selecionado ? 'bg-secondary-container' : 'bg-outline'
-                  }`}
+                  className={`w-4 h-4 rounded-full transition-colors duration-200 ${selecionado ? 'bg-secondary-container' : 'bg-outline'
+                    }`}
                 />
               </span>
               <span
-                className={`pointer-events-none hidden sm:block absolute ${
-                  spot.labelSide === 'right' ? 'left-12' : 'right-12'
-                } whitespace-nowrap bg-on-surface text-surface px-3 py-1 rounded-md text-[16px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shadow-sm z-20`}
+                className={`pointer-events-none hidden sm:block absolute ${spot.labelSide === 'right' ? 'left-12' : 'right-12'
+                  } whitespace-nowrap bg-on-surface text-surface px-3 py-1 rounded-md text-[16px] font-semibold opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity shadow-sm z-20`}
               >
                 {spot.label}
               </span>

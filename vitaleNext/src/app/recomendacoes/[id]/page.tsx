@@ -11,11 +11,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import {
   fetchEvaluationById,
   fetchMedicalCatalog,
+  resolveEspecialidadesIndicadas,
+  resolveRecomendacoesFiltradas,
 } from '@/lib/medicalService';
 import {
   ESPECIALIDADES_SEED,
   RECOMENDACOES_SEED,
-  RECOMENDACAO_PADRAO_POSTURA,
   SINTOMAS_SEED,
 } from '@/lib/seedData';
 import {
@@ -147,51 +148,21 @@ function RecomendacoesContent() {
   }, [usuario]);
 
   // Resolve especialidades únicas com base nos sintomas selecionados
-  const especialidadesIndicadas = useMemo(() => {
-    if (!avaliacao) return [];
-    const espIds = new Set<string>();
-
-    for (const item of avaliacao.sintomas_selecionados) {
-      if (item.especialidade_id) {
-        espIds.add(item.especialidade_id);
-      } else {
-        const sin = sintomasCatalogo.find((s) => s.id === item.sintoma_id);
-        if (sin) espIds.add(sin.especialidade_id);
-      }
-    }
-
-    const encontradas = especialidades.filter((e) => espIds.has(e.id));
-    if (encontradas.length === 0) {
-      return especialidades.slice(0, 1);
-    }
-    return encontradas;
-  }, [avaliacao, sintomasCatalogo, especialidades]);
+  const especialidadesIndicadas = useMemo(
+    () =>
+      resolveEspecialidadesIndicadas(
+        avaliacao,
+        sintomasCatalogo,
+        especialidades
+      ),
+    [avaliacao, sintomasCatalogo, especialidades]
+  );
 
   // Filtra recomendações pelos sintomas escolhidos e gravidade relatada
-  const recomendacoesFiltradas = useMemo(() => {
-    if (!avaliacao) return [];
-    const idsSelecionados = new Set(
-      avaliacao.sintomas_selecionados.map((s) => s.sintoma_id)
-    );
-
-    const exatas = recomendacoesCatalogo.filter(
-      (rec) =>
-        idsSelecionados.has(rec.sintoma_id) &&
-        rec.gravidade_alvo === avaliacao.gravidade_geral
-    );
-
-    const porSintoma =
-      exatas.length > 0
-        ? exatas
-        : recomendacoesCatalogo.filter((rec) =>
-            idsSelecionados.has(rec.sintoma_id)
-          );
-
-    if (porSintoma.length === 0) {
-      return [RECOMENDACAO_PADRAO_POSTURA];
-    }
-    return porSintoma;
-  }, [avaliacao, recomendacoesCatalogo]);
+  const recomendacoesFiltradas = useMemo(
+    () => resolveRecomendacoesFiltradas(avaliacao, recomendacoesCatalogo),
+    [avaliacao, recomendacoesCatalogo]
+  );
 
   async function copiarNumero(numero: string, tipo: 'contato' | 'samu') {
     try {
@@ -449,10 +420,12 @@ function RecomendacoesContent() {
                     </div>
                     <span
                       className={`px-4 py-2 rounded-full text-[16px] font-bold w-fit ${
-                        LABEL_GRAVIDADE[avaliacao.gravidade_geral].classe
+                        (LABEL_GRAVIDADE[avaliacao.gravidade_geral] ?? LABEL_GRAVIDADE.leve)
+                          .classe
                       }`}
                     >
-                      {LABEL_GRAVIDADE[avaliacao.gravidade_geral].texto}
+                      {(LABEL_GRAVIDADE[avaliacao.gravidade_geral] ?? LABEL_GRAVIDADE.leve)
+                        .texto}
                     </span>
                   </div>
 

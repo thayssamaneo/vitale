@@ -10,6 +10,7 @@ import {
   User,
 } from 'firebase/auth';
 import {
+  deleteField,
   doc,
   getDoc,
   serverTimestamp,
@@ -81,6 +82,14 @@ export function traduzirErroFirebase(error: unknown): string {
       return 'Muitas tentativas seguidas. Aguarde alguns minutos antes de tentar novamente.';
     case 'auth/network-request-failed':
       return 'Sem conexão com a internet no momento. Verifique sua rede e tente outra vez.';
+    case 'permission-denied':
+      return 'Você não tem permissão para acessar ou salvar estes dados. Entre novamente na sua conta.';
+    case 'not-found':
+      return 'Cadastro não encontrado no banco de dados. Tente sair e entrar novamente.';
+    case 'unavailable':
+      return 'O serviço está temporariamente indisponível. Aguarde alguns instantes e tente de novo.';
+    case 'failed-precondition':
+      return 'Não foi possível concluir a consulta no banco de dados no momento.';
     default:
       return error instanceof Error && error.message
         ? error.message
@@ -269,34 +278,63 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw new Error('Sessão inválida. Entre novamente para atualizar seus dados.');
       }
 
-      const payload: Record<string, unknown> = {
-        nome: dados.nome.trim(),
-        ultima_atualizacao: serverTimestamp(),
-      };
+      try {
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const snap = await getDoc(userRef);
+        const nomeLimpo = dados.nome.trim();
+        const temIdade = typeof dados.idade === 'number' && !Number.isNaN(dados.idade);
 
-      if (typeof dados.idade === 'number' && !Number.isNaN(dados.idade)) {
-        payload.idade = dados.idade;
+        if (!snap.exists()) {
+          const novoDoc: Record<string, unknown> = {
+            nome: nomeLimpo,
+            email: firebaseUser.email || usuario?.email || '',
+            contatos_emergencia: usuario?.contatos_emergencia || [],
+            data_cadastro: serverTimestamp(),
+            ultima_atualizacao: serverTimestamp(),
+          };
+          if (temIdade) {
+            novoDoc.idade = dados.idade;
+          }
+          if (dados.cep !== undefined) {
+            novoDoc.cep = dados.cep;
+          }
+          await setDoc(userRef, novoDoc);
+        } else {
+          const existing = snap.data();
+          const payload: Record<string, unknown> = {
+            nome: nomeLimpo,
+            ultima_atualizacao: serverTimestamp(),
+            idade: temIdade ? dados.idade : deleteField(),
+          };
+
+          if (dados.cep !== undefined) {
+            payload.cep = dados.cep;
+          }
+          if (!Array.isArray(existing.contatos_emergencia)) {
+            payload.contatos_emergencia = usuario?.contatos_emergencia || [];
+          }
+
+          await updateDoc(userRef, payload);
+        }
+
+        await updateProfile(firebaseUser, { displayName: nomeLimpo });
+
+        setUsuario((prev) =>
+          prev
+            ? {
+                ...prev,
+                nome: nomeLimpo,
+                idade: temIdade ? dados.idade : undefined,
+                cep: dados.cep !== undefined ? dados.cep : prev.cep,
+                ultima_atualizacao: new Date().toISOString(),
+              }
+            : prev
+        );
+      } catch (error) {
+        throw new Error(traduzirErroFirebase(error));
       }
-      if (dados.cep !== undefined) {
-        payload.cep = dados.cep;
-      }
-
-      await updateDoc(doc(db, 'users', firebaseUser.uid), payload);
-      await updateProfile(firebaseUser, { displayName: dados.nome.trim() });
-
-      setUsuario((prev) =>
-        prev
-          ? {
-              ...prev,
-              nome: dados.nome.trim(),
-              idade: dados.idade ?? prev.idade,
-              cep: dados.cep ?? prev.cep,
-              ultima_atualizacao: new Date().toISOString(),
-            }
-          : prev
-      );
     },
-    [firebaseUser]
+    [firebaseUser, usuario]
   );
 
   const saveEmergencyContacts = useCallback(
@@ -312,22 +350,39 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           ? contatos.map((c, index) => ({ ...c, principal: index === 0 }))
           : contatos;
 
-      await updateDoc(doc(db, 'users', firebaseUser.uid), {
-        contatos_emergencia: listaNormalizada,
-        ultima_atualizacao: serverTimestamp(),
-      });
+      try {
+        const userRef = doc(db, 'users', firebaseUser.uid);
+        const snap = await getDoc(userRef);
 
-      setUsuario((prev) =>
-        prev
-          ? {
-              ...prev,
-              contatos_emergencia: listaNormalizada,
-              ultima_atualizacao: new Date().toISOString(),
-            }
-          : prev
-      );
+        if (!snap.exists()) {
+          await setDoc(userRef, {
+            nome: usuario?.nome || firebaseUser.displayName || 'Usuário Vitale',
+            email: firebaseUser.email || usuario?.email || '',
+            contatos_emergencia: listaNormalizada,
+            data_cadastro: serverTimestamp(),
+            ultima_atualizacao: serverTimestamp(),
+          });
+        } else {
+          await updateDoc(userRef, {
+            contatos_emergencia: listaNormalizada,
+            ultima_atualizacao: serverTimestamp(),
+          });
+        }
+
+        setUsuario((prev) =>
+          prev
+            ? {
+                ...prev,
+                contatos_emergencia: listaNormalizada,
+                ultima_atualizacao: new Date().toISOString(),
+              }
+            : prev
+        );
+      } catch (error) {
+        throw new Error(traduzirErroFirebase(error));
+      }
     },
-    [firebaseUser]
+    [firebaseUser, usuario]
   );
 
   return (

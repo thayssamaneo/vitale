@@ -1,114 +1,333 @@
-# Plataforma Web Vitale — Triagem Acessível de Sintomas e Apoio à Saúde
+# Vitale — Documentação, Arquitetura Web e Relatório de Testes
 
-A **Plataforma Web Vitale** é uma aplicação web acessível, inclusiva e acolhedora voltada prioritariamente para o público idoso e seus cuidadores/familiares. O sistema permite gerenciar conta e contatos de emergência, sinalizar sintomas corporais com linguagem simples e clara, e receber recomendações imediatas de bem-estar com encaminhamento para as especialidades médicas adequadas.
-
----
-
-## 🩺 Stack Tecnológica
-
-* **Frontend:** [Next.js](https://nextjs.org/) (App Router), React 19, TypeScript e CSS moderno.
-* **Estilização e Design System:** Tailwind CSS configurado com os tokens visuais exatos extraídos do **Stitch MCP** (Health Ecosystem Design System: paleta Teal clínico e Laranja de alerta, modo de alto contraste, superfícies quentes `#fff8f5`).
-* **Backend & Autenticação:** [Firebase Authentication](https://firebase.google.com/docs/auth) (E-mail/Senha) e [Cloud Firestore](https://firebase.google.com/docs/firestore) estruturado a partir do MER clínico.
-* **Segurança e Validação:** [Firebase Security Rules](firestore.rules) (conformidade com LGPD para proteção de dados sensíveis de saúde), validação de esquemas com [Zod](https://zod.dev/) e sanitização contra XSS.
+**Autores:** Maria Eduarda Correa, Rian Eduardo Pereira, Thayssa Maneo  
+**Padrão Internacional:** ISO/IEC/IEEE 29148:2018  
+**Versão:** 1.0.0 Web (`vitaleNext`)  
+**Data:** 03/12/2026  
 
 ---
 
-## ♿ Diretrizes de Acessibilidade e UX Sênior (RNF-01)
+## 0. Pesquisas — Principais problemas relacionados ao acesso de idosos a conteúdos de saúde
 
-Desenvolvido para mitigar a ansiedade gerontecnológica e barreiras cognitivas/sensoriais:
-1. **WCAG 2.1 AA:** Relação de contraste rigorosa entre texto e plano de fundo (texto escuro `#1e1b19` sobre fundo claro `#fff8f5`, estados de erro com `#ba1a1a` e containers de destaque).
-2. **Tipografia Acessível:**
-   * Tamanho base mínimo de `18px` para textos corridos.
-   * Ações e títulos em `20px+` a `42px`.
-   * Indicador visual de foco `:focus-visible` com borda contrastante de `3px`.
-3. **Áreas de Toque:**
-   * Todos os botões, checkboxes e links interativos possuem dimensões mínimas de **`48x48px`** (a maioria `54px` a `56px`), com espaçamento generoso para evitar toques acidentais.
-4. **Linguagem Humanizada:**
-   * Rótulos descritivos sem jargões médicos difíceis.
-   * Feedback inequívoco para cada ação (carregamento com animação e `role="status"`, alertas com `role="alert"` e `aria-live`).
-   * Suporte a preferências de acessibilidade do sistema operacional (`prefers-reduced-motion`).
+### 0.1 Interfaces Inacessíveis e Falta de Design Inclusivo (UI/UX)
+* **Ausência de recursos essenciais de acessibilidade:** Diversos portais e aplicativos falham em oferecer suporte a ferramentas básicas, como audiodescrição, ajustes de contraste e leitor de tela para pessoas com deficiências visuais ou auditivas.
+* **Design inadequado às mudanças cognitivas e sensoriais:** As plataformas raramente são projetadas levando em consideração as necessidades da população idosa, apresentando elementos visuais confusos, ícones de difícil visualização, botões pequenos e excesso de termos técnicos de tecnologia ("tecniquês") que prejudicam a navegação intuitiva.
 
----
+### 0.2 Barreiras de Linguagem e Complexidade do Conteúdo
+* **Linguagem médica técnica sem simplificação:** Muitas plataformas institucionais de saúde utilizam terminologias científicas e médicas densas (como descrições técnicas de vacinas e mecanismos de ação) sem a devida adaptação para pessoas com menor escolaridade ou baixo letramento em saúde.
+* **Falta de resumos executivos:** Há escassez de materiais informativos formatados em linguagem simples e direta, o que limita a compreensão e a capacidade do idoso de agir de forma autônoma sobre a própria saúde.
 
-## 🗄️ Arquitetura de Dados (Cloud Firestore)
+### 0.3 Insegurança, Medo de Errar e Ansiedade Gerontecnológica
+* **Receio de falhas e golpes digitais:** É recorrente a hesitação dos idosos em interagir com interfaces digitais por medo de danificar o dispositivo, cometer erros de navegação ou ser vítima de fraudes e vazamento de dados pessoais.
+* **Baixa percepção de autoeficácia:** O preconceito etário (idadismo) e a falta de suporte inicial geram uma ansiedade gerontecnológica, fazendo com que muitos idosos se sintam incapazes de aprender a manusear novos recursos e acabem abandonando as aplicações.
 
-Estrutura NoSQL adaptada do Modelo Entidade-Relacionamento (MER):
+### 0.4 Dificuldade na Avaliação Crítica da Informação (Letramento Digital)
+* **Vulnerabilidade à desinformação:** Devido ao baixo letramento digital em saúde, muitos idosos enfrentam grandes dificuldades para filtrar informações on-line, distinguir fontes de alta qualidade de conteúdos duvidosos e identificar fake news ou golpes.
+* **Falta de confiança na tomada de decisões:** Mesmo quando conseguem localizar informações digitais de saúde, o nível de confiança e segurança para avaliar a precisão do conteúdo e aplicar esses dados no cuidado diário permanece significativamente baixo.
 
-1. **`users/{uid}`**
-   * `nome`: string
-   * `email`: string
-   * `idade`: number (opcional)
-   * `cpf`: string (opcional)
-   * `cep`: string (opcional)
-   * `data_cadastro`: timestamp
-   * `ultima_atualizacao`: timestamp
-   * `contatos_emergencia`: lista de `{ id, nome, telefone, parentesco, principal }`
+### 0.5 Foco Excessivo no Modelo Biomédico e Escassez de Guias Práticos
+* **Conteúdo centrado em doenças e tratamentos:** Os portais costumam focar excessivamente em um modelo curativo e biomédico (como campanhas de vacinação e gestão de morbidades crônicas), em vez de promover uma visão integral de envelhecimento ativo.
+* **Lacunas em áreas críticas de cuidado:** Há pouca oferta de orientações práticas direcionadas ao suporte de familiares e cuidadores, além da sub-representação de temas como saúde mental e cuidados paliativos.
 
-2. **`especialidades/{id}`**
-   * `id`: string (ex: `esp_cardiologia`, `esp_clinico_geral`)
-   * `nome`: string
-   * `descricao`: string explicativa em linguagem simples
-
-3. **`sintomas/{id}`**
-   * `id`: string (ex: `sin_aperto_peito`)
-   * `especialidade_id`: string
-   * `nome`: string
-   * `descricao`: string amigável
-   * `regiao_corporal`: `'cabeca' | 'olhos_ouvidos' | 'garganta' | 'peito' | 'estomago' | 'costas' | 'bracos' | 'pernas' | 'pes'`
-   * `area_vital`: boolean (indica risco elevado e urgência)
-
-4. **`recomendacoes/{id}`**
-   * `id`: string
-   * `sintoma_id`: string
-   * `gravidade_alvo`: `'leve' | 'moderada' | 'grave'`
-   * `titulo`: string
-   * `descricao`: orientações práticas (respiração guiada, hidratação, postura)
-   * `tipo`: `'respiracao' | 'postura' | 'hidratacao' | 'repouso' | 'urgencia' | 'observacao'`
-
-5. **`avaliacoes_sintomas/{id}`**
-   * `id`: string
-   * `usuario_id`: string (`uid`)
-   * `data_hora`: timestamp
-   * `sintomas_selecionados`: lista de `{ sintoma_id, nome, area_vital, regiao_corporal, especialidade_id }`
-   * `gravidade_geral`: `'leve' | 'moderada' | 'grave'`
-   * `emergencia_acionada`: boolean
-   * `observacoes`: string (opcional)
+### 0.6 Homogeneização do Usuário e Exclusão Social
+* **Desconsideração das diversidades regionais e de comorbidades:** A maioria das soluções digitais adota uma abordagem genérica baseada em recomendações universais, ignorando adaptações para idosos com diferentes graus de limitação funcional, comorbidades ou pertencentes a comunidades rurais e indígenas.
+* **Dependência exclusiva do meio digital:** Ao focar a prestação de serviços e orientações quase exclusivamente em plataformas on-line ou aplicativos, acaba-se aprofundando a exclusão de idosos de menor renda e escolaridade que não possuem conectividade ou dispositivos adequados.
 
 ---
 
-## 🗺️ Rotas da Aplicação
+## 1. Introdução
 
-| Rota | Descrição | Proteção |
+### 1.1 Objetivo
+Criar uma plataforma web acessível (`vitaleNext`) e um aplicativo mobile complementar (`vitaleflutter`) para auxiliar o público idoso e seus cuidadores/familiares a sinalizar sintomas de forma simples e intuitiva, oferecendo recomendações iniciais de bem-estar, indicação de especialidades médicas e apoio rápido ao contato de emergência.
+
+### 1.2 Funções do Sistema
+De acordo com as necessidades dos stakeholders, as funções essenciais do sistema compreendem:
+
+| # | Função | Descrição | Plataforma |
+| :---: | :--- | :--- | :---: |
+| **1** | **Gestão de conta e contatos** | Cadastro, autenticação, edição de dados do usuário, histórico de triagens e CRUD de contatos de emergência. | Web & Mobile |
+| **2** | **Sinalização de sintomas e indicação de especialistas** | Seleção intuitiva de sintomas por região corporal (mapa anatômico frente/costas ou lista acessível), gravidade e indicação automática de especialidades médicas. | Web & Mobile |
+| **3** | **Recomendações para amenização de sintomas** | Exibição de orientações práticas de acordo com os sintomas e gravidade relatados, além de exercício interativo de respiração guiada. | Web & Mobile |
+| **4** | **Contato com número de emergência** | Na Web: Alerta Crítico com acesso rápido ao SAMU 192 (`tel:192` / copiar) e discagem/cópia do contato principal. No Mobile: discagem automática nativa. | Web (apoio) & Mobile (automático) |
+| **5** | **Localização do paciente** | Em caso de sintomas graves no aplicativo mobile, coleta a localização em tempo real e envia SMS com as coordenadas ao contato de emergência. | Mobile |
+
+### 1.3 Rotas e Telas da Aplicação Web (`vitaleNext`)
+
+| Rota | Tela | Descrição | Proteção |
+| :--- | :--- | :--- | :---: |
+| `/` | Redirecionamento Inicial | Envia para `/sintomas` se autenticado ou `/login` se anônimo. | Pública |
+| `/login` | `TelaLogin` | Autenticação via Firebase Auth (E-mail/Senha) com layout bipartido acolhedor e link direto para cadastro. | Pública |
+| `/cadastro` | `TelaCadastro` | Registro com validação Zod (dados pessoais, CPF opcional com dígitos verificadores e contato de emergência principal obrigatório). | Pública |
+| `/sintomas` | `TelaSintomas` | Seleção por mapa anatômico interativo (frente/costas) ou lista de regiões, seleção de sintomas, intensidade e observações. | `ProtectedRoute` |
+| `/recomendacoes/[id]` | `TelaRecomendacoes` | Resumo da avaliação, especialidades indicadas, técnicas guiadas (cartão interativo de respiração) e Alerta Crítico (SAMU 192 + contato principal). | `ProtectedRoute` |
+| `/perfil` | `TelaPerfil` | Edição de dados pessoais, listagem das últimas 5 triagens realizadas e CRUD completo de contatos de emergência com modal de confirmação acessível. | `ProtectedRoute` |
+
+### 1.4 Tecnologias e Arquitetura Utilizadas (Plataforma Web)
+* **Frontend:** [Next.js 16](https://nextjs.org/) (App Router), React 19, TypeScript e Tailwind CSS v4 (tokens visuais extraídos do **Stitch MCP**: superfície quente `#fff8f5`, Teal clínico `#00685f` e Laranja de alerta `#a73a00`).
+* **Backend & Persistência (BaaS):** [Firebase Authentication](https://firebase.google.com/docs/auth) (E-mail/Senha com tokens JWT) e [Cloud Firestore](https://firebase.google.com/docs/firestore) (banco NoSQL com modelo adaptado do MER).
+* **Validação e Segurança:** [Zod](https://zod.dev/), sanitização contra XSS (`sanitizeText`), validação real de dígitos verificadores de CPF (`isValidCPF`) e [Firebase Security Rules](firestore.rules) em conformidade com a LGPD.
+* **Qualidade e Testes:** ESLint, TypeScript (`tsc --noEmit`) e suíte automatizada com `node:test` (`npm test`).
+* **Escopo Mobile Complementar:** Flutter/Dart (`vitaleflutter`) para recursos nativos de ligação automática (`RF-04`) e envio de coordenadas via SMS (`RF-05`).
+
+### 1.5 Diretrizes de Acessibilidade e UX Sênior (`RNF-01`)
+1. **WCAG 2.1 AA:** Alto contraste entre texto (`#1e1b19`) e fundo (`#fff8f5`), estados de erro em `#ba1a1a` e foco por teclado `:focus-visible` com contorno de `3px`.
+2. **Tipografia Acessível:** Tamanho base de `18px` no corpo da aplicação e cabeçalhos de `20px` a `42px`.
+3. **Áreas de Toque:** Botões, checkboxes e links interativos com altura/área mínima de **`48x48px`** (chegando a `54px`–`60px` nas ações principais).
+4. **Linguagem Humanizada e Acessibilidade Dinâmica:** Mensagens em linguagem simples, feedbacks com `role="status"`, `role="alert"` e `aria-live`, suporte a `Esc` no modal de confirmação (`AccessibleModal`) e respeito a `prefers-reduced-motion`.
+
+---
+
+## 2. Requisitos do Sistema
+
+### 2.1 Requisitos Funcionais (RF)
+
+| ID | Requisito | Descrição | Plataforma |
+| :--- | :--- | :--- | :---: |
+| **`RF-01`** | Gestão e Autenticação de Usuários | O sistema deve permitir o cadastro, login, edição de perfil e gerenciamento de contatos de emergência, validando dados essenciais no cadastro e edição. | Web e Mobile |
+| **`RF-02`** | Sinalização e Triagem de Sintomas | O sistema deve permitir ao usuário selecionar sintomas de forma intuitiva, informar a gravidade e sugerir automaticamente especialidades médicas indicadas com base no relato. | Web e Mobile |
+| **`RF-03`** | Recomendações de Técnicas | O sistema deve realizar recomendações de técnicas para amenização de sintomas de acordo com a gravidade identificada. | Web e Mobile |
+| **`RF-04`** | Ligação para Contato de Emergência | Em caso de sintomas graves em áreas vitais, iniciar ligação para o contato de emergência (discagem automática no app mobile; atalho `tel:` e destaque crítico na web). | Mobile (nativo) / Web (apoio) |
+| **`RF-05`** | Localizar Paciente | Coletar a localização em tempo real do paciente e enviá-la por SMS ao contato de emergência em caso de sintomas graves. | Mobile |
+
+### 2.2 Requisitos Não Funcionais (RNF)
+
+| ID | Categoria | Descrição |
 | :--- | :--- | :--- |
-| `/` | Redirecionamento inteligente: envia para `/sintomas` se autenticado, ou `/login` se anônimo. | Pública |
-| `/login` | Autenticação via Firebase Auth (E-mail/Senha) com layout bipartido acolhedor e link direto ao cadastro. | Pública |
-| `/cadastro` | Registro com dados essenciais e obrigatoriedade de **Contato de Emergência Principal**. | Pública |
-| `/sintomas` | Rota principal de triagem: seleção por região corporal (frente/costas) ou lista acessível, intensidade e envio. | Protegida (`ProtectedRoute`) |
-| `/recomendacoes/[id]` | Resumo da triagem, especialidades indicadas, técnicas guiadas (cartão interativo de respiração) e **Alerta Crítico Web** com SAMU 192 e discagem/cópia do contato de emergência principal. | Protegida (`ProtectedRoute`) |
-| `/perfil` | Edição dos dados cadastrais do paciente e CRUD completo dos contatos de emergência (adicionar, editar, definir principal e excluir com modal de confirmação). | Protegida (`ProtectedRoute`) |
+| **`RNF-01`** | Usabilidade Sênior (UX/UI) | Interface alinhada à WCAG 2.1 AA, fontes ampliadas (mínimo 16px; 18px no corpo Web), alto contraste e áreas de toque mínimas de `48x48px`. |
+| **`RNF-02`** | Desempenho e Disponibilidade | Carregamento ágil das rotas estáticas/parciais do Next.js sob conexões 3G/4G e alta disponibilidade via infraestrutura Firebase. |
+| **`RNF-03`** | Segurança e Privacidade (LGPD) | Comunicação via HTTPS/TLS, senhas gerenciadas exclusivamente pelo Firebase Authentication (nunca gravadas no Firestore) e isolamento estrito de leitura/escrita por `request.auth.uid` em `firestore.rules`. |
+| **`RNF-04`** | Compatibilidade Multiplataforma | Versão Web responsiva para navegadores modernos (Desktop e Mobile); aplicativo mobile compatível com Android 8.0+ e iOS 14+. |
+| **`RNF-05`** | Suporte Offline e Notificações Push | Notificações locais no app mobile para lembretes de medicamentos mesmo sem conexão com a internet. |
+| **`RNF-06`** | Escalabilidade e Manutenibilidade | Arquitetura desacoplada por serviços (`medicalService.ts`, `AuthContext.tsx`, `validation.ts`) e coleções NoSQL estruturadas para crescimento concorrente. |
 
 ---
 
-## 🚀 Como Executar Localmente
+## 3. Arquitetura de Dados e Diagramas do Sistema
 
-### 1. Pré-requisitos
-* Node.js 18+ (recomendado Node 20 ou superior)
-* npm, pnpm ou yarn
+### 3.1 Coleções no Cloud Firestore (`vitaleNext`)
 
-### 2. Variáveis de Ambiente
-Copie ou crie o arquivo `.env.local` na raiz de `vitaleNext`:
+1. **`users/{uid}`:** `nome`, `email`, `idade?`, `cpf?`, `cep?`, `data_cadastro`, `ultima_atualizacao`, `contatos_emergencia` (`[{ id, nome, telefone, parentesco, principal }]`).
+2. **`especialidades/{id}`:** `id`, `nome`, `descricao`.
+3. **`sintomas/{id}`:** `id`, `especialidade_id`, `nome`, `descricao`, `regiao_corporal`, `area_vital`.
+4. **`recomendacoes/{id}`:** `id`, `sintoma_id`, `gravidade_alvo`, `titulo`, `descricao`, `tipo`.
+5. **`avaliacoes_sintomas/{id}`:** `id`, `usuario_id`, `data_hora`, `sintomas_selecionados`, `gravidade_geral`, `emergencia_acionada`, `observacoes`.
+
+### 3.2 Diagrama de Entidades (Cloud Firestore)
+
+```mermaid
+erDiagram
+    USERS {
+        string uid PK
+        string nome
+        string email
+        number idade
+        string cpf
+        string cep
+        timestamp data_cadastro
+        timestamp ultima_atualizacao
+        array contatos_emergencia
+    }
+
+    ESPECIALIDADES {
+        string id PK
+        string nome
+        string descricao
+    }
+
+    SINTOMAS {
+        string id PK
+        string especialidade_id FK
+        string nome
+        string descricao
+        string regiao_corporal
+        boolean area_vital
+    }
+
+    RECOMENDACOES {
+        string id PK
+        string sintoma_id FK
+        string gravidade_alvo
+        string titulo
+        string descricao
+        string tipo
+    }
+
+    AVALIACOES_SINTOMAS {
+        string id PK
+        string usuario_id FK
+        timestamp data_hora
+        array sintomas_selecionados
+        string gravidade_geral
+        boolean emergencia_acionada
+        string observacoes
+    }
+
+    USERS ||--o{ AVALIACOES_SINTOMAS : realiza
+    ESPECIALIDADES ||--o{ SINTOMAS : classifica
+    SINTOMAS ||--o{ RECOMENDACOES : orienta
+```
+
+### 3.3 Diagrama de Casos de Uso e Fluxo de Navegação
+
+```mermaid
+flowchart LR
+    Usuario((Usuário Idoso))
+    Contato((Contato de Emergência))
+
+    subgraph Vitale [Sistema Vitale]
+        UC1([RF-01: Realizar Cadastro e Login])
+        UC2([RF-01: Gerenciar Perfil, Histórico e Contatos])
+        UC3([RF-02: Sinalizar Sintomas])
+        UC4([RF-02: Indicar Especialidades Médicas])
+        UC5([RF-03: Exibir Recomendações de Amenização])
+        UC6([RF-04: Acionar Contato / SAMU 192])
+        UC7([RF-05: Enviar Localização via SMS - Mobile])
+    end
+
+    Usuario --> UC1
+    Usuario --> UC2
+    Usuario --> UC3
+    UC3 -.->|include| UC4
+    UC3 -.->|include| UC5
+    UC3 -.->|extend: se grave ou área vital| UC6
+    UC3 -.->|extend: se grave no mobile| UC7
+    UC6 --> Contato
+    UC7 --> Contato
+```
+
+```mermaid
+flowchart TB
+    Root["/ (Redirecionamento)"] --> Login["/login (TelaLogin)"]
+    Root --> Sintomas["/sintomas (TelaSintomas)"]
+    Login -->|Não possui conta| Cadastro["/cadastro (TelaCadastro)"]
+    Cadastro -->|Cadastro concluído| Sintomas
+    Login -->|Autenticado| Sintomas
+    Sintomas -->|Meu Perfil| Perfil["/perfil (TelaPerfil)"]
+    Perfil -->|Voltar / Ver triagem| Sintomas
+    Perfil -->|Abrir histórico| Recomendacoes["/recomendacoes/[id]"]
+    Sintomas -->|Concluir triagem| Recomendacoes
+    Recomendacoes -->|Nova triagem| Sintomas
+    Sintomas -->|Sair| Login
+```
+
+---
+
+## 4. Relatório de Testes
+
+| Campo | Informação |
+| :--- | :--- |
+| **Nome do Site / Sistema:** | Vitale (`vitaleNext`) |
+| **URL / Ambiente Testado:** | Ambiente Local (`http://localhost:3099` — Build de Produção Next.js 16.4.6 + Suíte Automatizada `npm test` + `eslint` + `tsc --noEmit`) |
+| **Versão / Build:** | 1.0 Web |
+| **Data da Execução:** | 03/12/2026 |
+| **Responsável pelos Testes:** | Thayssa Maneo (execução manual inicial) e Agente de Testes (correções, revalidação e testes automatizados) |
+| **Navegadores Testados:** | Chrome, Edge (testes manuais iniciais) e verificação HTTP/estática automatizada |
+| **Dispositivos / Resoluções:** | Desktop e Mobile |
+
+### 4.1 Resumo Executivo
+* **Parecer Geral:** `[ ] Aprovado` | `[x] Aprovado com Ressalvas` | `[ ] Reprovado`
+* **Objetivo:** Validar as funcionalidades principais, responsividade, integridade dos dados, correção dos bugs identificados (`BUG-01` a `BUG-04`), acessibilidade sênior (`RNF-01`) e requisitos de segurança (`SEC-01` a `SEC-06`) antes da publicação em produção.
+* **Síntese da Validação:** Após as correções no código-fonte, os **14 testes automatizados** (`npm test`), a análise estática (`npm run lint` e `npx tsc --noEmit`), o build de produção (`npm run build`) e as sondagens HTTP de todas as rotas passaram sem falhas. A ressalva refere-se exclusivamente à necessidade de configurar credenciais ativas do projeto Firebase no `.env.local` e publicar o `firestore.rules` (uma sondagem remota contra `vitale-b5e74` com o `.env.local` atual retornou `auth/api-key-not-valid` / `PERMISSION_DENIED`).
+
+### 4.2 Escopo dos Testes
+* **Módulos Incluídos:**
+  * Autenticação (`/login`, `/cadastro`, `ProtectedRoute` e Logout)
+  * Painel Inicial e Triagem (`/sintomas`, `AnatomicalMap` e `avaliacaoSintomasSchema`)
+  * Recomendações e Alerta Crítico (`/recomendacoes/[id]` e `BreathingExerciseCard`)
+  * Perfil, Histórico de Triagens e Contatos de Emergência (`/perfil` e `AccessibleModal`)
+  * Responsividade, Acessibilidade (`RNF-01`) e Segurança (`SEC-01` a `SEC-06` + `firestore.rules`)
+* **Fora do Escopo:**
+  * Aplicativo Mobile Flutter (`vitaleflutter`), incluindo discagem telefônica automática nativa (`RF-04`) e envio de localização por SMS (`RF-05`).
+  * Testes de carga/estresse em produção e integrações externas com Google Maps API / validação de CRM.
+
+---
+
+### 4.3 Matriz de Execução de Casos de Teste
+
+#### Testes Funcionais
+
+| ID | Módulo / Página | Cenário de Teste | Resultado Esperado | Resultado Obtido | Status |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **`CT-01`** | Login (`/login`) | Acessar com credenciais válidas | Redirecionar para `/sintomas` e exibir o nome do usuário no cabeçalho | Validado em execução manual inicial e via `loginSchema` em `npm test`. | **Pass** |
+| **`CT-02`** | Login (`/login`) | Acessar com e-mail ou senha inválidos | Bloquear acesso e exibir mensagem de erro clara | O sistema bloqueou o acesso exibindo alerta claro; validado também por `loginSchema`. | **Pass** |
+| **`CT-03`** | Cadastro (`/cadastro`) | Preencher formulário válido (com contato principal) e salvar | Validar dados, registrar no banco e redirecionar para `/sintomas` | Cadastro e redirecionamento validados; `cadastroSchema` validado em `npm test`. | **Pass** |
+| **`CT-04`** | Tela "Meu Perfil" (`/perfil`) | Listagem das últimas triagens realizadas | Exibir até 5 triagens mais recentes ordenadas da mais recente para a mais antiga, ou informar lista vazia | **Corrigido (`BUG-01`):** removida consulta com índice composto em `fetchUserEvaluationHistory`, aplicada ordenação em memória e adicionados estados de carregamento/erro/data no `/perfil`. Validado em `npm test`. | **Pass** |
+| **`CT-05`** | Edição (`/perfil`) | Alterar dados pessoais existentes (incluindo limpeza de campo opcional `idade`) | Atualizar informações no banco e refletir na tela | **Corrigido (`BUG-02`):** `updateProfileData` passou a usar `deleteField()` ao limpar `idade`, tratar ausência prévia do documento no Firestore (`setDoc`) e traduzir erros. Validado via `perfilDadosSchema` e auditoria em `npm test`. | **Pass** |
+| **`CT-06`** | Triagem -> Recomendações (`/sintomas` -> `/recomendacoes/[id]`) | Concluir triagem e exibir recomendações compatíveis | Persistir avaliação, redirecionar para `/recomendacoes/[id]` e exibir especialidades e técnicas | **Corrigido (`BUG-03`):** `createSymptomEvaluation` remove campos `undefined` antes do `addDoc`; `RecomendacoesContent` protege leitura de gravidade e resolve especialidades/recomendações. Build (`next build`), rota HTTP 200 e lógica validados. | **Pass** |
+| **`CT-07`** | Contatos de Emergência (`/perfil`) | CRUD completo de contatos (adicionar, editar, definir principal e excluir com modal) | Garantir existência de contato principal único e confirmação acessível antes de excluir | Lógica de normalização e validação (`contatoEmergenciaSchema` + `AccessibleModal` com `Esc`) validadas em `npm test`. | **Pass** |
+| **`CT-08`** | Triagem Crítica (`/recomendacoes/[id]`) | Selecionar sintoma de área vital (`area_vital: true`) ou gravidade `grave` | Sinalizar `emergencia_acionada`, exibir Alerta Crítico (SAMU 192 + Contato Principal) e especialidades corretas | Resolução de especialidades (`Cardiologia`, `Pneumologia`) e recomendações de urgência validadas em `npm test` + presença do bloco `tel:192` e `role="alert"`. | **Pass** |
+| **`CT-09`** | Validação de Triagem (`/sintomas`) | Tentar concluir triagem sem sintomas selecionados ou sem gravidade | Bloquear envio e exibir alerta acessível (`role="alert"`) | `avaliacaoSintomasSchema` rejeita corretamente listas vazias ou ausência de gravidade (`npm test`). | **Pass** |
+| **`CT-10`** | Nova Triagem (`/recomendacoes/[id]` -> `/sintomas`) | Clicar em *"Iniciar Nova Triagem"*, selecionar novos sintomas/gravidade e concluir nova análise | Retornar para `/sintomas` com formulário limpo e botão habilitado para prosseguir a uma nova página de recomendações | **Corrigido (`BUG-04`):** adicionado `finally { setEnviando(false); }` em `handleConcluirTriagem` e reset automático via `triagemConcluidaRef` ao retornar para `/sintomas` sob `cacheComponents`. Validado em `npm test` e `npm run build`. | **Pass** |
+
+#### Interface, Usabilidade e Responsividade
+
+| ID | Critério Avaliado | Descrição da Verificação | Observações | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **`UI-01`** | Layout Desktop | Alinhamento de cards, listas, fontes, cores e contrastes | Elementos corretamente alinhados conforme tokens do Design System. | **Pass** |
+| **`UI-02`** | Layout Mobile | Adaptação de menus, formulários e cards sem quebra horizontal | Elementos corretamente alinhados em viewport mobile. | **Pass** |
+| **`UI-03`** | Navegação e Links | Funcionamento de menus, botões "Voltar/Cancelar" e ausência de erro 404 | Verificado em auditoria automatizada de todos os `<Link href>` internos e resposta HTTP 200 de todas as rotas válidas (e 404 para rota inexistente). | **Pass** |
+| **`UI-04`** | Feedback ao Usuário | Exibição clara de alertas de sucesso, erro e campos obrigatórios | Alertas visuais com `role="alert"` / `role="status"` e mensagens de erro traduzidas para o Firestore/Auth. | **Pass** |
+| **`UI-05`** | Acessibilidade Sênior (`RNF-01`) | Fontes ampliadas, alvos de toque `>= 48px`, `:focus-visible`, ARIA e movimento reduzido | Validado em `npm test`: base `18px` em `globals.css`, contorno `3px`, `prefers-reduced-motion`, `role="checkbox"`, `role="radiogroup"`, `role="dialog"` (`Esc`) e `aria-live` no `BreathingExerciseCard`. | **Pass** |
+
+#### Segurança, Validação de Dados e Build
+
+| ID | Verificação | Procedimento de Teste | Resultado Esperado | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **`SEC-01`** | Controle de Acesso | Tentar acessar rotas internas (`/sintomas`, `/perfil`, `/recomendacoes/[id]`) sem autenticação | Bloquear acesso com `<ProtectedRoute>` e redirecionar para `/login` | **Pass** |
+| **`SEC-02`** | Validação de Campos | Enviar formulários vazios ou com formatos inválidos (e-mail, idade, CEP, telefone e CPF) | Impedir envio no front-end (Zod) e validar estrutura no back-end (`firestore.rules`); adicionado validador real de dígitos verificadores do CPF (`isValidCPF`). | **Pass** |
+| **`SEC-03`** | Proteção XSS | Inserir payloads `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>`, `javascript:` e `vbscript:` em campos de texto | `sanitizeText` remove tags/esquemas/handlers perigosos; React escapa toda interpolação JSX; zero uso de `dangerouslySetInnerHTML` ou `eval`. | **Pass** |
+| **`SEC-04`** | Injeção (NoSQL / Cloud Firestore) | Inserir payloads `' OR '1'='1`, `admin'--` e `'; DROP TABLE users;--` em login, cadastro e campos livres | Aplicação usa Cloud Firestore NoSQL via Firebase SDK (sem engine SQL/PDO); e-mails inválidos são barrados pelo Zod e textos livres são tratados como strings literais sem execução. | **Pass** |
+| **`SEC-05`** | Proteção CSRF | Auditar rotas e mecanismo de autenticação em mutações | Ausência de rotas `/api` ou Server Actions baseadas em cookies; mutações exigem token JWT do Firebase Authentication validado pelas regras do Firestore. | **Pass** |
+| **`SEC-06`** | Dados Sensíveis (LGPD) | Auditar armazenamento de senhas, proteção de documentos e `firestore.rules` | Senhas nunca são gravadas no Firestore (hash gerenciado pelo Firebase Auth); `users/{uid}` e `avaliacoes_sintomas` restritos ao titular (`request.auth.uid`), `delete` bloqueado em `users`, catálogo somente leitura e bloqueio padrão para demais caminhos. | **Pass** |
+| **`BUILD-01`** | Qualidade & Build de Produção | Executar `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build` e sondagem HTTP | 14/14 testes passaram, 0 erros de ESLint/TypeScript, build Next.js 16.4.6 concluído e todas as rotas retornaram HTTP 200. | **Pass** |
+
+---
+
+### 4.4 Registro de Bugs e Não Conformidades
+
+| ID Bug | Caso Relacionado | Título / Descrição do Problema | Passos para Reproduzir | Severidade | Status |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| **`BUG-01`** | `CT-04` | Histórico de triagens em `/perfil` não era exibido (consulta exigia índice composto ausente no Firestore e silenciava o erro retornando lista vazia). | 1. Concluir uma triagem; 2. Abrir `/perfil`; 3. Observar a seção "Últimas Triagens". | Média | **Corrigido** |
+| **`BUG-02`** | `CT-05` | Erro ao salvar alterações de perfil no banco (falha caso `users/{uid}` não existisse previamente e impossibilidade de limpar o campo opcional `idade`). | 1. Abrir formulário `/perfil`; 2. Alterar ou limpar um campo opcional; 3. Clicar em "Salvar dados pessoais". | Alta | **Corrigido** |
+| **`BUG-03`** | `CT-06` | Erro ao tentar prosseguir da triagem para a página de recomendações (risco de envio de campos `undefined` ao `addDoc` do Firestore e ausência de fallback de exibição). | 1. Abrir `/sintomas`; 2. Selecionar sintomas e gravidade; 3. Clicar em "Concluir e ver recomendações". | Alta | **Corrigido** |
+| **`BUG-04`** | `CT-10` | Botão *"Concluir e ver recomendações"* permanecia desabilitado após retornar de `/recomendacoes/[id]` via *"Iniciar Nova Triagem"* (`enviando` ficava preso em `true` com `cacheComponents: true`). | 1. Concluir uma triagem em `/sintomas`; 2. Na tela `/recomendacoes/[id]`, clicar em "Iniciar Nova Triagem"; 3. Preencher nova triagem e tentar clicar em "Concluir e ver recomendações". | Alta | **Corrigido** |
+
+> **Legenda de Severidade:**
+> * **Crítica:** Impede o uso do sistema, causa perda de dados ou falha grave de segurança.
+> * **Alta:** Funcionalidade principal comprometida, sem alternativa simples de contorno.
+> * **Média:** Falha parcial que afeta a experiência, mas permite continuar usando o sistema.
+> * **Baixa:** Ajuste visual, ortográfico ou melhoria estética pontual.
+
+---
+
+### 4.5 Recomendações e Observações Técnicas
+
+1. **Credenciais Firebase em Produção (`.env.local`):** Em sondagem ao projeto remoto `vitale-b5e74` utilizando as variáveis locais atuais, o Firebase retornou `auth/api-key-not-valid` e `PERMISSION_DENIED`. Antes da publicação ou testes E2E em produção, configure chaves Web válidas e ativas em `.env.local` e publique o arquivo [firestore.rules](firestore.rules) no Firebase Console/CLI (`firebase deploy --only firestore:rules`).
+2. **Carga do Catálogo Clínico:** Após configurar o projeto Firebase ativo, execute `npm run seed` (com regras temporárias ou Firebase Admin SDK) para popular `especialidades`, `sintomas` e `recomendacoes`, garantindo que a aplicação não dependa apenas do fallback em memória (`seedData.ts`).
+3. **Ponto de Melhoria UX (`AnatomicalMap`):** O mapa anatômico interativo (`AnatomicalMap.tsx`) contempla pontos clicáveis para quase todas as regiões, exceto `olhos_ouvidos` (disponível hoje apenas na lista lateral de regiões). Recomenda-se adicionar o hotspot de olhos/ouvidos na cabeça em uma próxima iteração.
+4. **Conformidade LGPD (`cpf`):** Como o campo `cpf` é opcional e não é utilizado na tela `/perfil`, recomenda-se avaliar se sua persistência no documento `users/{uid}` é estritamente necessária ou se deve ser mascarada/armazenada apenas quando exigida por integração clínica futura.
+
+---
+
+## 5. Como Executar Localmente
+
+### 5.1 Pré-requisitos
+* Node.js 20+ (testado em Node.js v26.5.0)
+* npm
+
+### 5.2 Variáveis de Ambiente
+Crie ou ajuste o arquivo `.env.local` na raiz de `vitaleNext` com as credenciais válidas do seu projeto Firebase:
 
 ```env
 NEXT_PUBLIC_FIREBASE_API_KEY=sua-api-key
-NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=vitale-b5e74.firebaseapp.com
-NEXT_PUBLIC_FIREBASE_PROJECT_ID=vitale-b5e74
-NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=vitale-b5e74.firebasestorage.app
-NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=882455064065
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=seu-projeto.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=seu-projeto-id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=seu-projeto.firebasestorage.app
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=seu-sender-id
 NEXT_PUBLIC_FIREBASE_APP_ID=seu-app-id
-NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=G-STJC5CSQ8P
 ```
 
-### 3. Instalação e Execução
+### 5.3 Instalação, Testes e Execução
 ```bash
 # Instalar dependências
 npm install
@@ -116,19 +335,17 @@ npm install
 # Executar em modo desenvolvimento
 npm run dev
 
-# Executar verificação de lint (sem erros/warnings)
+# Executar suíte de testes automatizados (14 testes)
+npm test
+
+# Executar verificação de lint e tipagem
 npm run lint
+npx tsc --noEmit
 
-# Executar build de produção
+# Executar build de produção e servidor local
 npm run build
+npm run start
 
-# Executar o seed inicial do catálogo no Firestore
+# Popular o catálogo inicial no Firestore
 npm run seed
 ```
-
----
-
-## 🔒 Regras de Segurança (`firestore.rules`)
-O arquivo `firestore.rules` garante que:
-* Dados pessoais e avaliações só podem ser lidos ou modificados pelo próprio titular autenticado (`request.auth.uid == userId`).
-* O catálogo médico (`especialidades`, `sintomas`, `recomendacoes`) é estritamente **somente leitura** para usuários autenticados, prevenindo adulterações externas.

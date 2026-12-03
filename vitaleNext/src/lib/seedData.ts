@@ -1,4 +1,4 @@
-import { Especialidade, Recomendacao, RegiaoCorporalId, Sintoma } from '@/types/vitale';
+import type { Especialidade, Recomendacao, RegiaoCorporalId, Sintoma } from '@/types/vitale';
 
 // Metadados visuais das regiões corporais extraídos do protótipo Stitch (Tela de Sintomas)
 export interface RegiaoCorporalInfo {
