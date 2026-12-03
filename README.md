@@ -238,7 +238,7 @@ flowchart TB
   * Responsividade, Acessibilidade (`RNF-01`) e Segurança (`SEC-01` a `SEC-06` + `firestore.rules`)
 * **Fora do Escopo:**
   * Aplicativo Mobile Flutter (`vitaleflutter`), incluindo discagem telefônica automática nativa (`RF-04`) e envio de localização por SMS (`RF-05`).
-  * Testes de carga/estresse em produção e integrações externas com Google Maps API / validação de CRM.
+  * Testes de carga/estresse em produção e integrações externas com Google Maps API.
 
 ---
 
