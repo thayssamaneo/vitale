@@ -7,6 +7,7 @@ import '../views/profile_screen.dart';
 import '../views/recommendations_screen.dart';
 import '../views/registration_screen.dart';
 import '../views/symptom_selection_screen.dart';
+import '../views/tutorial_screen.dart';
 
 abstract final class AppRoutes {
   static const login = '/';
@@ -14,6 +15,7 @@ abstract final class AppRoutes {
   static const symptoms = '/symptoms';
   static const recommendations = '/recommendations';
   static const profile = '/profile';
+  static const tutorial = '/tutorial';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -63,6 +65,11 @@ abstract final class AppRoutes {
         return MaterialPageRoute<PatientProfile>(
           settings: settings,
           builder: (_) => ProfileScreen(profile: profile),
+        );
+      case tutorial:
+        return MaterialPageRoute<void>(
+          settings: settings,
+          builder: (_) => const TutorialScreen(),
         );
       default:
         throw FlutterError('Rota não definida: ${settings.name}');

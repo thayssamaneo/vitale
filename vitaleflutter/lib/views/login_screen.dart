@@ -5,6 +5,7 @@ import '../app/app_routes.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/registration_controller.dart';
 import 'widgets/vitale_brand.dart';
+import 'widgets/tutorial_footer_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -21,6 +22,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _isSubmitting = false;
   bool _isRestoringSession = false;
+  bool _hidePassword = true;
 
   @override
   void initState() {
@@ -143,7 +145,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Entre para continuar com cuidado e segurança.',
+              'Entre para começar.',
               style: Theme.of(context).textTheme.bodyLarge
                   ?.copyWith(color: const Color(0xFF625D59)),
             ),
@@ -159,7 +161,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       TextFormField(
                         controller: _emailController,
                         decoration: const InputDecoration(
-                          labelText: 'E-mail',
+                          labelText: 'Seu e-mail',
                           prefixIcon: Icon(Icons.email_outlined),
                         ),
                         keyboardType: TextInputType.emailAddress,
@@ -170,11 +172,24 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 16),
                       TextFormField(
                         controller: _passwordController,
-                        decoration: const InputDecoration(
-                          labelText: 'Senha',
+                        decoration: InputDecoration(
+                          labelText: 'Sua senha',
                           prefixIcon: Icon(Icons.lock_outline),
+                          suffixIcon: IconButton(
+                            tooltip: _hidePassword
+                                ? 'Mostrar senha'
+                                : 'Esconder senha',
+                            onPressed: () => setState(
+                              () => _hidePassword = !_hidePassword,
+                            ),
+                            icon: Icon(
+                              _hidePassword
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                            ),
+                          ),
                         ),
-                        obscureText: true,
+                        obscureText: _hidePassword,
                         autofillHints: const [AutofillHints.password],
                         textInputAction: TextInputAction.done,
                         onFieldSubmitted: (_) => _signIn(),
@@ -205,21 +220,24 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
             const SizedBox(height: 16),
-            Center(
-              child: TextButton(
-                onPressed: isBusy
-                    ? null
-                    : () =>
-                          Navigator.pushNamed(context, AppRoutes.registration),
-                child: const Text('Ainda não tem uma conta? Cadastre-se'),
-              ),
+            OutlinedButton.icon(
+              onPressed: isBusy
+                  ? null
+                  : () => Navigator.pushNamed(
+                        context,
+                        AppRoutes.registration,
+                      ),
+              icon: const Icon(Icons.person_add_alt_1),
+              label: const Text('Criar uma conta'),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 14),
             const Text(
-              'Seus dados de saúde são privados e só podem ser acessados pela sua conta.',
+              'Suas informações só ficam disponíveis na sua conta.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: Color(0xFF625D59), height: 1.4),
+              style: TextStyle(color: Color(0xFF494541), height: 1.4),
             ),
+            const SizedBox(height: 12),
+            const TutorialFooterButton(),
           ],
         ),
       ),

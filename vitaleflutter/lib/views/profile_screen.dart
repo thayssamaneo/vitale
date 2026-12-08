@@ -9,6 +9,7 @@ import '../models/patient_profile.dart';
 import '../models/triage_result.dart';
 import '../repositories/assessment_repository.dart';
 import '../repositories/user_profile_repository.dart';
+import 'widgets/tutorial_footer_button.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({required this.profile, super.key});
@@ -286,6 +287,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _buildContactsCard(),
           const SizedBox(height: 16),
           _buildHistoryCard(),
+          const TutorialFooterButton(),
         ],
       ),
     );

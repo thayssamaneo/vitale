@@ -5,8 +5,8 @@ import 'patient_profile.dart';
 
 enum SymptomSeverity {
   mild('leve', 'Leve'),
-  moderate('moderada', 'Moderada'),
-  severe('grave', 'Grave');
+  moderate('moderada', 'Média'),
+  severe('grave', 'Forte');
 
   const SymptomSeverity(this.value, this.label);
 

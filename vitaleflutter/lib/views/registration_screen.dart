@@ -6,6 +6,7 @@ import '../app/app_routes.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/registration_controller.dart';
 import 'widgets/vitale_brand.dart';
+import 'widgets/tutorial_footer_button.dart';
 
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({this.initialEmail, super.key});
@@ -30,6 +31,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _phoneController = TextEditingController();
   String _relationship = 'Filho(a)';
   bool _isSubmitting = false;
+  bool _hidePassword = true;
 
   @override
   void initState() {
@@ -179,13 +181,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             ),
             const SizedBox(height: 18),
             Text(
-              'Saúde integrada, humanizada e perto de você.',
+              'Vamos criar sua conta.',
               style: Theme.of(context).textTheme.headlineMedium
                   ?.copyWith(fontWeight: FontWeight.w800, height: 1.12),
             ),
             const SizedBox(height: 10),
             Text(
-              'Vamos preparar seu acesso e cadastrar um contato de confiança.',
+              'Informe seus dados e uma pessoa de confiança para contato.',
               style: Theme.of(context).textTheme.bodyLarge
                   ?.copyWith(color: const Color(0xFF5F5A56), height: 1.45),
             ),
@@ -205,7 +207,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       ),
                       const SizedBox(height: 6),
                       const Text(
-                        'Sua conta será protegida pelo Firebase Authentication.',
+                        'Sua senha fica protegida e não aparece no seu perfil.',
                         style: TextStyle(color: Color(0xFF625D59)),
                       ),
                       const SizedBox(height: 20),
@@ -226,51 +228,63 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         validator: _controller.validateEmail,
                         autofillHints: const [AutofillHints.newUsername],
                       ),
-                      const SizedBox(height: 16),
-                      _buildTextField(
-                        controller: _ageController,
-                        label: 'Idade (opcional)',
-                        hint: 'Ex.: 35',
-                        icon: Icons.cake_outlined,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(3),
+                      const SizedBox(height: 8),
+                      ExpansionTile(
+                        tilePadding: EdgeInsets.zero,
+                        title: const Text(
+                          'Mais dados (opcional)',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: const Text('Idade, CPF e CEP'),
+                        leading: const Icon(Icons.add_circle_outline),
+                        childrenPadding: const EdgeInsets.only(bottom: 12),
+                        children: [
+                          _buildTextField(
+                            controller: _ageController,
+                            label: 'Idade',
+                            hint: 'Ex.: 35',
+                            icon: Icons.cake_outlined,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(3),
+                            ],
+                            validator: _controller.validateAge,
+                          ),
+                          const SizedBox(height: 12),
+                          _buildTextField(
+                            controller: _cpfController,
+                            label: 'CPF',
+                            hint: 'Somente números',
+                            icon: Icons.badge_outlined,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(11),
+                            ],
+                            validator: _controller.validateCpf,
+                          ),
+                          const SizedBox(height: 12),
+                          _buildTextField(
+                            controller: _cepController,
+                            label: 'CEP',
+                            hint: 'Somente números',
+                            icon: Icons.location_on_outlined,
+                            keyboardType: TextInputType.number,
+                            inputFormatters: [
+                              FilteringTextInputFormatter.digitsOnly,
+                              LengthLimitingTextInputFormatter(8),
+                            ],
+                            validator: _controller.validateCep,
+                          ),
                         ],
-                        validator: _controller.validateAge,
-                      ),
-                      const SizedBox(height: 16),
-                      _buildTextField(
-                        controller: _cpfController,
-                        label: 'CPF (opcional)',
-                        hint: 'Somente números',
-                        icon: Icons.badge_outlined,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(11),
-                        ],
-                        validator: _controller.validateCpf,
-                      ),
-                      const SizedBox(height: 16),
-                      _buildTextField(
-                        controller: _cepController,
-                        label: 'CEP (opcional)',
-                        hint: 'Somente números',
-                        icon: Icons.location_on_outlined,
-                        keyboardType: TextInputType.number,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.digitsOnly,
-                          LengthLimitingTextInputFormatter(8),
-                        ],
-                        validator: _controller.validateCep,
                       ),
                       if (currentUser != null) ...[
                         const SizedBox(height: 8),
                         Text(
                           currentUser.email == null
-                              ? 'Há uma sessão ativa. Use o e-mail dessa conta para completar o cadastro.'
-                              : 'Sessão ativa como ${currentUser.email}. Use esse e-mail para completar o cadastro.',
+                              ? 'Você já está conectado. Complete o cadastro com este e-mail.'
+                              : 'Conectado como ${currentUser.email}. Complete o cadastro com este e-mail.',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                         Align(
@@ -280,9 +294,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                 ? null
                                 : _signOutToUseAnotherEmail,
                             icon: const Icon(Icons.logout),
-                            label: const Text(
-                              'Sair da conta atual para usar outro e-mail',
-                            ),
+                            label: const Text('Usar outro e-mail'),
                           ),
                         ),
                       ],
@@ -293,7 +305,20 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         hint: 'Pelo menos 8 caracteres',
                         icon: Icons.lock_outline,
                         validator: _controller.validatePassword,
-                        obscureText: true,
+                        obscureText: _hidePassword,
+                        suffixIcon: IconButton(
+                          tooltip: _hidePassword
+                              ? 'Mostrar senha'
+                              : 'Esconder senha',
+                          onPressed: () => setState(
+                            () => _hidePassword = !_hidePassword,
+                          ),
+                          icon: Icon(
+                            _hidePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                          ),
+                        ),
                         autofillHints: const [AutofillHints.newPassword],
                       ),
                       const SizedBox(height: 16),
@@ -401,6 +426,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 ),
               ],
             ),
+            const TutorialFooterButton(),
           ],
         ),
       ),
@@ -417,6 +443,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     List<TextInputFormatter>? inputFormatters,
     bool obscureText = false,
     Iterable<String>? autofillHints,
+    Widget? suffixIcon,
   }) {
     return TextFormField(
       controller: controller,
@@ -424,6 +451,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         labelText: label,
         hintText: hint,
         prefixIcon: Icon(icon),
+        suffixIcon: suffixIcon,
       ),
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,

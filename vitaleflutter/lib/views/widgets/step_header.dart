@@ -3,10 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/vitale_theme.dart';
 
 class StepHeader extends StatelessWidget {
-  const StepHeader({required this.step, required this.title, super.key});
+  const StepHeader({
+    required this.step,
+    required this.title,
+    this.totalSteps = 2,
+    super.key,
+  });
 
   final int step;
   final String title;
+  final int totalSteps;
 
   @override
   Widget build(BuildContext context) {
@@ -14,12 +20,11 @@ class StepHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'ETAPA $step DE 3',
+          'PASSO $step DE $totalSteps',
           style: const TextStyle(
             color: VitaleTheme.primary,
-            fontSize: 13,
+            fontSize: 16,
             fontWeight: FontWeight.w800,
-            letterSpacing: 1,
           ),
         ),
         const SizedBox(height: 8),
@@ -32,8 +37,8 @@ class StepHeader extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(10),
           child: LinearProgressIndicator(
-            value: step / 3,
-            minHeight: 8,
+            value: step / totalSteps,
+            minHeight: 10,
             backgroundColor: const Color(0xFFE7E2DE),
           ),
         ),

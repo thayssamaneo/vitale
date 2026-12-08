@@ -121,7 +121,7 @@ class BodyDiagram extends StatelessWidget {
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Color(0xFF77716D),
-                      fontSize: 12,
+                      fontSize: 16,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.2,
                     ),

@@ -11,7 +11,7 @@ import '../models/patient_profile.dart';
 import '../models/triage_result.dart';
 import '../repositories/medical_catalog_repository.dart';
 import '../services/clinical_guidance_service.dart';
-import 'widgets/step_header.dart';
+import 'widgets/tutorial_footer_button.dart';
 
 class RecommendationsScreen extends StatefulWidget {
   const RecommendationsScreen({required this.result, super.key});
@@ -158,11 +158,15 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const StepHeader(step: 3, title: 'Você não está sozinho.'),
+          Text(
+            'Suas orientações',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
           const SizedBox(height: 12),
           Text(
-            'Veja um resumo do que você informou e orientações iniciais. '
-            'Elas não substituem uma avaliação profissional.',
+            'Veja o que você contou e os próximos passos. O Vitale não substitui atendimento profissional.',
             style: Theme.of(context).textTheme.bodyLarge
                 ?.copyWith(color: const Color(0xFF625D59), height: 1.45),
           ),
@@ -231,6 +235,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
+          const TutorialFooterButton(),
         ],
       ),
     );
@@ -301,7 +306,7 @@ class _EmergencyAlert extends StatelessWidget {
           ),
           const Text(
             'O discador será aberto para você revisar e iniciar a ligação.',
-            style: TextStyle(color: Color(0xFF625D59), fontSize: 13),
+            style: TextStyle(color: Color(0xFF625D59), fontSize: 16),
           ),
         ],
       ),
@@ -407,7 +412,7 @@ class _SummaryTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       child: Text(
         label,
-        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
       ),
     ),
   );
@@ -544,7 +549,7 @@ class _RecommendationsCard extends StatelessWidget {
             'As orientações são informativas e não substituem diagnóstico ou tratamento profissional.',
             style: TextStyle(
               color: Color(0xFF625D59),
-              fontSize: 13,
+              fontSize: 16,
               height: 1.35,
             ),
           ),
