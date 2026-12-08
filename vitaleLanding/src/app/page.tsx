@@ -5,9 +5,10 @@ import {
   ArrowRight,
   Check,
   Heart,
+  PersonStanding,
   ShieldCheck,
   Stethoscope,
-  UsersRound,
+  UserRound,
 } from "lucide-react";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -16,24 +17,17 @@ import { Button } from "@/components/ui/button";
 const steps = [
   {
     number: "01",
-    icon: Heart,
-    title: "Conte como você se sente",
+    icon: Accessibility,
+    title: "Escolha onde sente o incômodo",
     description:
-      "Registre sintomas e regiões do corpo em um caminho simples, no seu próprio ritmo.",
+      "Marque uma ou mais partes do corpo no desenho ou escolha uma região pelo nome.",
   },
   {
     number: "02",
     icon: Stethoscope,
-    title: "Encontre orientações iniciais",
+    title: "Marque os sintomas e veja orientações",
     description:
-      "Consulte informações de bem-estar pensadas para ajudar você a decidir os próximos passos.",
-  },
-  {
-    number: "03",
-    icon: UsersRound,
-    title: "Tenha apoio por perto",
-    description:
-      "Mantenha pessoas de confiança na conversa quando precisar de ajuda ou companhia.",
+      "Escolha o que está sentindo e a intensidade para consultar orientações iniciais.",
   },
 ];
 
@@ -129,73 +123,59 @@ export default function Home() {
               <div className="phone-shell">
                 <div className="phone-camera" />
                 <div className="phone-screen">
-                  <div className="phone-greeting">
-                    <span className="phone-avatar">M</span>
-                    <span>
-                      Bom dia,
-                      <strong>Maria</strong>
-                    </span>
-                    <span className="phone-heart">
-                      <Heart aria-hidden="true" />
+                  <div className="phone-appbar">
+                    <span>Triagem rápida</span>
+                    <span className="phone-profile-icon">
+                      <UserRound aria-hidden="true" />
                     </span>
                   </div>
 
                   <div className="phone-progress-label">
-                    <span>SEU CUIDADO, NO SEU RITMO</span>
-                    <span>1 de 3</span>
+                    <span>PASSO 1 DE 2</span>
+                    <span>1/2</span>
                   </div>
                   <div className="phone-progress">
                     <span />
                   </div>
 
-                  <h2>Como você está se sentindo hoje?</h2>
+                  <h2>Onde você sente incômodo?</h2>
                   <p className="phone-prompt">
-                    Escolha por onde prefere começar.
+                    Escolha uma ou mais partes do corpo.
                   </p>
 
-                  <div className="phone-option">
-                    <span className="phone-option-icon phone-option-icon--teal">
-                      <Heart aria-hidden="true" />
+                  <div className="phone-segmented">
+                    <span className="phone-segment phone-segment--active">
+                      Frente
                     </span>
-                    <span>
-                      <strong>Quero contar o que sinto</strong>
-                      <small>Vamos por partes</small>
-                    </span>
-                    <ArrowRight className="phone-option-arrow" />
-                  </div>
-                  <div className="phone-option">
-                    <span className="phone-option-icon phone-option-icon--peach">
-                      <UsersRound aria-hidden="true" />
-                    </span>
-                    <span>
-                      <strong>Estou acompanhando alguém</strong>
-                      <small>Também tem espaço para você</small>
-                    </span>
-                    <ArrowRight className="phone-option-arrow" />
+                    <span className="phone-segment">Costas</span>
                   </div>
 
-                  <div className="phone-reminder">
-                    <span className="phone-reminder-check">
-                      <Check aria-hidden="true" />
-                    </span>
-                    <span>
-                      <strong>Sem pressa.</strong>
-                      <small>Você escolhe o próximo passo.</small>
-                    </span>
+                  <div className="phone-body-card">
+                    <div className="phone-body-card-heading">
+                      <strong>Toque no desenho</strong>
+                      <small>ou escolha pelo nome</small>
+                    </div>
+                    <div className="phone-body-map">
+                      <PersonStanding aria-hidden="true" />
+                      <span className="phone-body-marker phone-body-marker--chest" />
+                      <span className="phone-body-marker phone-body-marker--arm" />
+                    </div>
+                    <div className="phone-region-list">
+                      <span className="phone-region-chip phone-region-chip--active">
+                        Peito
+                      </span>
+                      <span className="phone-region-chip">Barriga</span>
+                      <span className="phone-region-chip">Braço</span>
+                    </div>
                   </div>
-                  <div className="phone-tabbar">
-                    <span className="phone-tab phone-tab--active">
-                      <Heart aria-hidden="true" />
-                      Início
-                    </span>
-                    <span className="phone-tab">
-                      <UsersRound aria-hidden="true" />
-                      Apoio
-                    </span>
-                    <span className="phone-tab">
-                      <ShieldCheck aria-hidden="true" />
-                      Perfil
-                    </span>
+
+                  <div className="phone-tutorial-link">
+                    <span aria-hidden="true">?</span>
+                    Como usar o app
+                  </div>
+                  <div className="phone-next-button">
+                    Próximo
+                    <ArrowRight aria-hidden="true" />
                   </div>
                 </div>
               </div>
@@ -236,11 +216,11 @@ export default function Home() {
           <div className="section-heading section-heading--center">
             <p className="eyebrow">Um caminho mais leve</p>
             <h2 id="steps-title">
-              Três passos. <span>Mais tranquilidade.</span>
+              Dois passos. <span>Mais tranquilidade.</span>
             </h2>
             <p>
-              Um jeito simples de organizar o que você sente e encontrar apoio
-              para conversar sobre sua saúde.
+              Uma triagem rápida para organizar o que você sente e consultar
+              orientações iniciais.
             </p>
           </div>
 
