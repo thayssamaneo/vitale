@@ -1,0 +1,151 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground);
+      color: var(--color-ink);
+      font-family: var(--font-display), sans-serif;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .steps-glow {
+      position: absolute;
+      top: 340px;
+      left: 275px;
+      width: 460px;
+      height: 460px;
+      border-radius: 50%;
+      background: #fff0e8;
+    }
+
+    .steps-title {
+      position: absolute;
+      top: 335px;
+      left: 150px;
+      width: 708px;
+      font-size: 66px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    .steps-title span {
+      color: var(--color-teal);
+    }
+
+    .steps-card {
+      position: absolute;
+      left: 159px;
+      display: flex;
+      width: 690px;
+      min-height: 185px;
+      align-items: center;
+      gap: 30px;
+      border: 2px solid #e5ddd8;
+      border-radius: 34px;
+      background: #ffffff;
+      padding: 30px 36px;
+      box-shadow: 0 18px 48px #16453d12;
+    }
+
+    .steps-card--one {
+      top: 590px;
+    }
+
+    .steps-card--two {
+      top: 805px;
+    }
+
+    .steps-number {
+      display: grid;
+      width: 98px;
+      height: 98px;
+      flex: 0 0 auto;
+      place-items: center;
+      border-radius: 30px;
+      background: #e6f4f1;
+      color: var(--color-teal);
+      font-size: 42px;
+      font-weight: 900;
+    }
+
+    .steps-card h2 {
+      margin: 0;
+      font-size: 39px;
+      font-weight: 900;
+      line-height: 1.08;
+    }
+
+    .steps-demo {
+      position: absolute;
+      top: 1035px;
+      left: 155px;
+      width: 698px;
+      color: #514d49;
+      font-size: 28px;
+      font-weight: 800;
+      text-align: center;
+    }
+  </style>
+  <div id="root" data-composition-id="steps" data-width="1080" data-height="1920">
+    <div id="steps-glow-clip" class="layer">
+      <div id="steps-glow" class="steps-glow"></div>
+    </div>
+    <div id="steps-title-clip" class="layer">
+      <h1 id="steps-title" class="steps-title">
+        Dois passos.<br /><span>Mais tranquilidade.</span>
+      </h1>
+    </div>
+    <div id="steps-card-one-clip" class="layer">
+      <article id="steps-card-one" class="steps-card steps-card--one">
+        <span class="steps-number">01</span>
+        <h2>Escolha uma região</h2>
+      </article>
+    </div>
+    <div id="steps-card-two-clip" class="layer">
+      <article id="steps-card-two" class="steps-card steps-card--two">
+        <span class="steps-number">02</span>
+        <h2>Registre sintomas</h2>
+      </article>
+    </div>
+    <div id="steps-demo-clip" class="layer">
+      <p id="steps-demo" class="steps-demo">DEMO · TELA E DADOS FICTÍCIOS</p>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#steps-title",
+      { y: 24, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, duration: 0.32, ease: "power4.out" },
+      0,
+    );
+    tl.fromTo(
+      "#steps-card-one",
+      { x: -34, autoAlpha: 0 },
+      { x: 0, autoAlpha: 1, duration: 0.38, ease: "power4.out" },
+      0.35,
+    );
+    tl.fromTo(
+      "#steps-card-two",
+      { x: 34, autoAlpha: 0 },
+      { x: 0, autoAlpha: 1, duration: 0.38, ease: "power4.out" },
+      0.8,
+    );
+    tl.fromTo(
+      "#steps-glow",
+      { scale: 0.94, autoAlpha: 0.45 },
+      { scale: 1, autoAlpha: 0.68, duration: 1.2, ease: "power2.out" },
+      0,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["steps"] = tl;
+  </script>
+</template>

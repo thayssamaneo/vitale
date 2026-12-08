@@ -1,0 +1,177 @@
+<!doctype html>
+<html
+  lang="pt-BR"
+  data-resolution="portrait"
+  data-composition-variables='[
+    {"id":"color-ground","type":"color","label":"Fundo","default":"#fff8f5"},
+    {"id":"color-ink","type":"color","label":"Texto","default":"#1e1b19"},
+    {"id":"color-teal","type":"color","label":"Teal Vitale","default":"#00685f"},
+    {"id":"color-orange","type":"color","label":"Laranja Vitale","default":"#ea580c"},
+    {"id":"font-display","type":"string","label":"Fonte","default":"Nunito"}
+  ]'
+>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --color-ground: #fff8f5;
+        --color-ink: #1e1b19;
+        --color-teal: #00685f;
+        --color-orange: #ea580c;
+        --color-mist: #e6f4f1;
+        --color-peach: #fff0e8;
+        --font-display: Nunito;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1080px;
+        height: 1920px;
+        margin: 0;
+        overflow: hidden;
+        background: var(--color-ground);
+      }
+
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        color: var(--color-ink);
+        font-family: var(--font-display), sans-serif;
+      }
+
+      .scene-host {
+        position: absolute;
+        inset: 0;
+        width: 1080px;
+        height: 1920px;
+      }
+
+      .clip {
+        position: absolute;
+        inset: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="20"
+      data-width="1080"
+      data-height="1920"
+    >
+      <div
+        id="scene-hook"
+        class="clip scene-host"
+        data-composition-id="hook"
+        data-composition-src="compositions/hook.html"
+        data-start="0"
+        data-duration="3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="scene-steps"
+        class="clip scene-host"
+        data-composition-id="steps"
+        data-composition-src="compositions/steps.html"
+        data-start="3"
+        data-duration="3"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="scene-region"
+        class="clip scene-host"
+        data-composition-id="region"
+        data-composition-src="compositions/region.html"
+        data-start="6"
+        data-duration="4"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="scene-guidance"
+        class="clip scene-host"
+        data-composition-id="guidance"
+        data-composition-src="compositions/guidance.html"
+        data-start="10"
+        data-duration="4"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+      <div
+        id="scene-outro"
+        class="clip scene-host"
+        data-composition-id="outro"
+        data-composition-src="compositions/outro.html"
+        data-start="14"
+        data-duration="6"
+        data-track-index="1"
+        data-track-kind="graphics"
+        data-width="1080"
+        data-height="1920"
+      ></div>
+
+      <audio
+        id="bg-music"
+        class="clip"
+        data-start="0"
+        data-duration="20"
+        data-track-index="10"
+        data-volume="0.3"
+        data-fade-in="0.35"
+        data-fade-out="0.8"
+        src="assets/music/happy-beats-business-moves-vol-1-by-ende-dot-app.mp3"
+      ></audio>
+      <audio
+        id="sfx-region"
+        class="clip"
+        data-start="7.3"
+        data-duration="0.01"
+        data-track-index="11"
+        data-volume="0.65"
+        src="assets/sfx/interface/click_003.ogg"
+      ></audio>
+      <audio
+        id="sfx-guidance"
+        class="clip"
+        data-start="11.1"
+        data-duration="0.11"
+        data-track-index="11"
+        data-volume="0.62"
+        src="assets/sfx/interface/drop_001.ogg"
+      ></audio>
+      <audio
+        id="sfx-logo"
+        class="clip"
+        data-start="17.02"
+        data-duration="0.18"
+        data-track-index="11"
+        data-volume="0.68"
+        src="assets/sfx/impact/impactSoft_medium_001.ogg"
+      ></audio>
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>

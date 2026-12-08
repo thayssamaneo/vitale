@@ -1,0 +1,158 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground);
+      color: var(--color-ink);
+      font-family: var(--font-display), sans-serif;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .guidance-title {
+      position: absolute;
+      top: 305px;
+      left: 145px;
+      width: 718px;
+      font-size: 58px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    .guidance-card {
+      position: absolute;
+      top: 485px;
+      left: 159px;
+      width: 690px;
+      min-height: 610px;
+      border: 2px solid #e5ddd8;
+      border-radius: 42px;
+      background: #ffffff;
+      padding: 38px 40px;
+      box-shadow: 0 24px 70px #16453d16;
+    }
+
+    .guidance-demo {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      background: #fff0e8;
+      color: #571a00;
+      padding: 12px 18px;
+      font-size: 28px;
+      font-weight: 900;
+    }
+
+    .guidance-card h2 {
+      margin: 29px 0 22px;
+      color: var(--color-ink);
+      font-size: 38px;
+      font-weight: 900;
+    }
+
+    .guidance-sample {
+      display: flex;
+      min-height: 94px;
+      align-items: center;
+      border-radius: 26px;
+      background: #e6f4f1;
+      padding: 20px 24px;
+      color: var(--color-teal);
+      font-size: 32px;
+      font-weight: 900;
+    }
+
+    .guidance-advice {
+      margin-top: 26px;
+      border-left: 8px solid var(--color-orange);
+      border-radius: 0 22px 22px 0;
+      background: #fff8f5;
+      padding: 22px 24px;
+    }
+
+    .guidance-advice strong {
+      display: block;
+      margin-bottom: 10px;
+      color: var(--color-teal);
+      font-size: 32px;
+      font-weight: 900;
+    }
+
+    .guidance-advice p {
+      margin: 0;
+      color: #514d49;
+      font-size: 29px;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    .guidance-disclaimer {
+      position: absolute;
+      top: 1120px;
+      left: 155px;
+      width: 698px;
+      color: #514d49;
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.2;
+      text-align: center;
+    }
+  </style>
+  <div id="root" data-composition-id="guidance" data-width="1080" data-height="1920">
+    <div id="guidance-title-clip" class="layer">
+      <h1 id="guidance-title" class="guidance-title">02 · Registrar e orientar</h1>
+    </div>
+    <div id="guidance-card-clip" class="layer">
+      <section id="guidance-card" class="guidance-card">
+        <span class="guidance-demo">DEMO · TELA E DADOS FICTÍCIOS</span>
+        <h2>Um exemplo de registro</h2>
+        <div class="guidance-sample">Incômodo leve · exemplo</div>
+        <div id="guidance-advice" class="guidance-advice">
+          <strong>Orientação inicial</strong>
+          <p>O Vitale oferece apoio e informação inicial.</p>
+        </div>
+      </section>
+    </div>
+    <div id="guidance-disclaimer-clip" class="layer">
+      <p id="guidance-disclaimer" class="guidance-disclaimer">
+        Não substitui avaliação profissional.
+      </p>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#guidance-title",
+      { y: 26, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, duration: 0.34, ease: "power4.out" },
+      0,
+    );
+    tl.fromTo(
+      "#guidance-card",
+      { x: 38, autoAlpha: 0 },
+      { x: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out" },
+      0.18,
+    );
+    tl.fromTo(
+      "#guidance-advice",
+      { y: 22, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, duration: 0.36, ease: "power4.out" },
+      1.15,
+    );
+    tl.fromTo(
+      "#guidance-disclaimer",
+      { autoAlpha: 0 },
+      { autoAlpha: 1, duration: 0.28, ease: "power2.out" },
+      0.4,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["guidance"] = tl;
+  </script>
+</template>

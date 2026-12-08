@@ -1,0 +1,221 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--color-ground);
+      color: var(--color-ink);
+      font-family: var(--font-display), sans-serif;
+    }
+
+    .layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .region-title {
+      position: absolute;
+      top: 305px;
+      left: 145px;
+      width: 718px;
+      font-size: 58px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+      text-align: center;
+    }
+
+    .region-label {
+      position: absolute;
+      top: 430px;
+      left: 145px;
+      width: 718px;
+      color: var(--color-teal);
+      font-size: 28px;
+      font-weight: 900;
+      letter-spacing: 0.03em;
+      text-align: center;
+    }
+
+    .region-card {
+      position: absolute;
+      top: 505px;
+      left: 159px;
+      width: 690px;
+      height: 650px;
+      border: 2px solid #e5ddd8;
+      border-radius: 42px;
+      background: #ffffff;
+      padding: 34px;
+      box-shadow: 0 24px 70px #16453d16;
+    }
+
+    .region-card-heading {
+      color: #514d49;
+      font-size: 30px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .region-figure {
+      position: absolute;
+      top: 125px;
+      left: 225px;
+      width: 240px;
+      height: 290px;
+    }
+
+    .region-head {
+      position: absolute;
+      top: 4px;
+      left: 86px;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #ffd8c6;
+    }
+
+    .region-body {
+      position: absolute;
+      top: 80px;
+      left: 75px;
+      width: 90px;
+      height: 145px;
+      border-radius: 42px 42px 26px 26px;
+      background: #d9f3ee;
+    }
+
+    .region-arm {
+      position: absolute;
+      top: 93px;
+      width: 34px;
+      height: 150px;
+      border-radius: 999px;
+      background: #d9f3ee;
+    }
+
+    .region-arm--left {
+      left: 30px;
+      transform: rotate(15deg);
+    }
+
+    .region-arm--right {
+      right: 30px;
+      transform: rotate(-15deg);
+    }
+
+    .region-leg {
+      position: absolute;
+      top: 211px;
+      width: 36px;
+      height: 78px;
+      border-radius: 999px;
+      background: #d9f3ee;
+    }
+
+    .region-leg--left {
+      left: 81px;
+    }
+
+    .region-leg--right {
+      right: 81px;
+    }
+
+    .region-marker {
+      position: absolute;
+      top: 134px;
+      right: 28px;
+      width: 38px;
+      height: 38px;
+      border: 6px solid #ffffff;
+      border-radius: 50%;
+      background: var(--color-orange);
+      box-shadow: 0 0 0 5px #ea580c40;
+    }
+
+    .region-option {
+      position: absolute;
+      top: 475px;
+      left: 52px;
+      display: flex;
+      width: 582px;
+      min-height: 105px;
+      align-items: center;
+      justify-content: space-between;
+      border: 3px solid var(--color-teal);
+      border-radius: 28px;
+      background: #e6f4f1;
+      padding: 20px 28px;
+      color: var(--color-teal);
+      font-size: 34px;
+      font-weight: 900;
+    }
+
+    .region-check {
+      display: grid;
+      width: 48px;
+      height: 48px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--color-teal);
+      color: #ffffff;
+      font-size: 31px;
+    }
+  </style>
+  <div id="root" data-composition-id="region" data-width="1080" data-height="1920">
+    <div id="region-title-clip" class="layer">
+      <h1 id="region-title" class="region-title">01 · Escolha uma região</h1>
+    </div>
+    <div id="region-label-clip" class="layer">
+      <p id="region-label" class="region-label">DEMO · TELA E DADOS FICTÍCIOS</p>
+    </div>
+    <div id="region-card-clip" class="layer">
+      <section id="region-card" class="region-card">
+        <p class="region-card-heading">Selecione uma área · exemplo</p>
+        <div class="region-figure" aria-hidden="true">
+          <span class="region-head"></span>
+          <span class="region-body"></span>
+          <span class="region-arm region-arm--left"></span>
+          <span class="region-arm region-arm--right"></span>
+          <span class="region-leg region-leg--left"></span>
+          <span class="region-leg region-leg--right"></span>
+          <span id="region-marker" class="region-marker"></span>
+        </div>
+        <div id="region-option" class="region-option">
+          <span>Braço · exemplo</span>
+          <span class="region-check" aria-hidden="true">✓</span>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#region-title",
+      { y: 28, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, duration: 0.34, ease: "power4.out" },
+      0,
+    );
+    tl.fromTo(
+      "#region-card",
+      { y: 40, autoAlpha: 0 },
+      { y: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out" },
+      0.2,
+    );
+    tl.fromTo(
+      "#region-marker",
+      { scale: 0.6, autoAlpha: 0.25 },
+      { scale: 1, autoAlpha: 1, duration: 0.32, ease: "back.out(1.3)" },
+      1.15,
+    );
+    tl.fromTo(
+      "#region-option",
+      { x: 22, autoAlpha: 0 },
+      { x: 0, autoAlpha: 1, duration: 0.34, ease: "power4.out" },
+      1.35,
+    );
+    window.__timelines = window.__timelines || {};
+    window.__timelines["region"] = tl;
+  </script>
+</template>
