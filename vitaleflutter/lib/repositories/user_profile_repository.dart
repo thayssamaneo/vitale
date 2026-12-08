@@ -8,23 +8,27 @@ class UserProfileRepository {
 
   final FirebaseFirestore _firestore;
 
-  Future<void> save(String uid, PatientProfile profile) async {
+  Future<void> save(
+    String uid,
+    PatientProfile profile, {
+    required String email,
+  }) async {
     final document = _firestore.collection('users').doc(uid);
     final existing = await document.get();
-    final profileData = profile.toFirestore();
+    final profileData = profile.toFirestore(email: email);
 
     if (existing.exists) {
       await document.set({
         ...profileData,
-        'updatedAt': FieldValue.serverTimestamp(),
+        'ultima_atualizacao': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
       return;
     }
 
     await document.set({
       ...profileData,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
+      'data_cadastro': FieldValue.serverTimestamp(),
+      'ultima_atualizacao': FieldValue.serverTimestamp(),
     });
   }
 

@@ -11,33 +11,60 @@ class PatientProfile {
   final String emergencyPhone;
   final String relationship;
 
-  Map<String, dynamic> toFirestore() => {
-    'name': name,
-    'emergencyContact': {
-      'name': emergencyContactName,
-      'phone': emergencyPhone,
-      'relationship': relationship,
-    },
+  Map<String, dynamic> toFirestore({required String email}) => {
+    'nome': name,
+    'email': email,
+    'contatos_emergencia': [
+      {
+        'id': 'contato_principal_flutter',
+        'nome': emergencyContactName,
+        'telefone': emergencyPhone,
+        'parentesco': relationship,
+        'principal': true,
+      },
+    ],
   };
 
   factory PatientProfile.fromFirestore(Map<String, dynamic> data) {
-    final contact = data['emergencyContact'];
-    if (data['name'] is! String || contact is! Map) {
+    final name = data['nome'] ?? data['name'];
+    if (name is! String) {
       throw const FormatException('Perfil do usuário inválido no Firestore.');
     }
 
-    final contactData = Map<String, dynamic>.from(contact);
-    if (contactData['name'] is! String ||
-        contactData['phone'] is! String ||
-        contactData['relationship'] is! String) {
+    Map<String, dynamic>? contactData;
+    final contacts = data['contatos_emergencia'];
+    if (contacts is List) {
+      for (final contact in contacts) {
+        if (contact is Map) {
+          contactData ??= Map<String, dynamic>.from(contact);
+          if (contact['principal'] == true) {
+            contactData = Map<String, dynamic>.from(contact);
+            break;
+          }
+        }
+      }
+    }
+
+    final legacyContact = data['emergencyContact'];
+    if (contactData == null && legacyContact is Map) {
+      contactData = Map<String, dynamic>.from(legacyContact);
+    }
+
+    final contactName = contactData?['nome'] ?? contactData?['name'];
+    final phone = contactData?['telefone'] ?? contactData?['phone'];
+    final relationship =
+        contactData?['parentesco'] ?? contactData?['relationship'];
+    if (contactName is! String ||
+        phone is! String ||
+        relationship is! String) {
       throw const FormatException('Contato de emergência inválido.');
     }
 
     return PatientProfile(
-      name: data['name'] as String,
-      emergencyContactName: contactData['name'] as String,
-      emergencyPhone: contactData['phone'] as String,
-      relationship: contactData['relationship'] as String,
+      name: name,
+      emergencyContactName: contactName,
+      emergencyPhone: phone,
+      relationship: relationship,
     );
   }
 }

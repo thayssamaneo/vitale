@@ -2,50 +2,25 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    function ownsUser(userId) {
-      return request.auth != null && request.auth.uid == userId;
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    function validProfile(data) {
-      return data.keys().hasAll([
-          'name',
-          'emergencyContact',
-          'createdAt',
-          'updatedAt'
-        ])
-        && data.keys().hasOnly([
-          'name',
-          'emergencyContact',
-          'createdAt',
-          'updatedAt'
-        ])
-        && data.name is string
-        && data.name.size() >= 2
-        && data.emergencyContact is map
-        && data.emergencyContact.keys().hasAll([
-          'name',
-          'phone',
-          'relationship'
-        ])
-        && data.emergencyContact.keys().hasOnly([
-          'name',
-          'phone',
-          'relationship'
-        ])
-        && data.emergencyContact.name is string
-        && data.emergencyContact.phone is string
-        && data.emergencyContact.relationship is string
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp;
+    function ownsUser(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
     }
 
     match /users/{userId} {
-      allow get: if ownsUser(userId);
-      allow create: if ownsUser(userId) && validProfile(request.resource.data);
+      allow read: if ownsUser(userId);
+      allow create: if ownsUser(userId)
+        && request.resource.data.nome is string
+        && request.resource.data.email is string
+        && request.resource.data.contatos_emergencia is list;
       allow update: if ownsUser(userId)
-        && validProfile(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt;
-      allow list, delete: if false;
+        && request.resource.data.nome is string
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.contatos_emergencia is list;
+      allow delete: if false;
 
       match /assessments/{assessmentId} {
         allow get, list: if ownsUser(userId);
@@ -58,6 +33,37 @@ service cloud.firestore {
           && request.resource.data.selectedAreas.size() <= 20;
         allow update, delete: if false;
       }
+    }
+
+    match /avaliacoes_sintomas/{avaliacaoId} {
+      allow read: if isAuthenticated()
+        && resource.data.usuario_id == request.auth.uid;
+      allow create: if isAuthenticated()
+        && request.resource.data.usuario_id == request.auth.uid
+        && request.resource.data.sintomas_selecionados is list
+        && request.resource.data.sintomas_selecionados.size() > 0
+        && request.resource.data.gravidade_geral in ['leve', 'moderada', 'grave']
+        && request.resource.data.emergencia_acionada is bool;
+      allow update: if isAuthenticated()
+        && resource.data.usuario_id == request.auth.uid
+        && request.resource.data.usuario_id == request.auth.uid;
+      allow delete: if isAuthenticated()
+        && resource.data.usuario_id == request.auth.uid;
+    }
+
+    match /especialidades/{especialidadeId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /sintomas/{sintomaId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
+    }
+
+    match /recomendacoes/{recomendacaoId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
     }
 
     match /{document=**} {

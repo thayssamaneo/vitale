@@ -2,7 +2,7 @@
 
 **Autores:** Maria Eduarda Correa, Rian Eduardo Pereira, Thayssa Maneo  
 **Padrão Internacional:** ISO/IEC/IEEE 29148:2018  
-**Versão:** 1.0.0 Web (`vitaleNext`)  
+**Versão:** 1.0.0  
 **Data:** 03/12/2026  
 
 ---
@@ -65,7 +65,7 @@ De acordo com as necessidades dos stakeholders, as funções essenciais do siste
 ### 1.4 Tecnologias e Arquitetura Utilizadas (Plataforma Web)
 * **Frontend:** [Next.js 16](https://nextjs.org/) (App Router), React 19, TypeScript e Tailwind CSS v4 (tokens visuais extraídos do **Stitch MCP**: superfície quente `#fff8f5`, Teal clínico `#00685f` e Laranja de alerta `#a73a00`).
 * **Backend & Persistência (BaaS):** [Firebase Authentication](https://firebase.google.com/docs/auth) (E-mail/Senha com tokens JWT) e [Cloud Firestore](https://firebase.google.com/docs/firestore) (banco NoSQL com modelo adaptado do MER).
-* **Validação e Segurança:** [Zod](https://zod.dev/), sanitização contra XSS (`sanitizeText`), validação real de dígitos verificadores de CPF (`isValidCPF`) e [Firebase Security Rules](firestore.rules) em conformidade com a LGPD.
+* **Validação e Segurança:** [Zod](https://zod.dev/), sanitização contra XSS (`sanitizeText`), validação real de dígitos verificadores de CPF (`isValidCPF`) e [regras combinadas do Firebase](./vitaleflutter/firestore.rules) em conformidade com a LGPD.
 * **Qualidade e Testes:** ESLint, TypeScript (`tsc --noEmit`) e suíte automatizada com `node:test` (`npm test`).
 * **Escopo Mobile Complementar:** Flutter/Dart (`vitaleflutter`) para recursos nativos de ligação automática (`RF-04`) e envio de coordenadas via SMS (`RF-05`).
 
@@ -104,13 +104,20 @@ De acordo com as necessidades dos stakeholders, as funções essenciais do siste
 
 ## 3. Arquitetura de Dados e Diagramas do Sistema
 
-### 3.1 Coleções no Cloud Firestore (`vitaleNext`)
+### 3.1 Coleções no Cloud Firestore (Web e Mobile)
 
 1. **`users/{uid}`:** `nome`, `email`, `idade?`, `cpf?`, `cep?`, `data_cadastro`, `ultima_atualizacao`, `contatos_emergencia` (`[{ id, nome, telefone, parentesco, principal }]`).
 2. **`especialidades/{id}`:** `id`, `nome`, `descricao`.
 3. **`sintomas/{id}`:** `id`, `especialidade_id`, `nome`, `descricao`, `regiao_corporal`, `area_vital`.
 4. **`recomendacoes/{id}`:** `id`, `sintoma_id`, `gravidade_alvo`, `titulo`, `descricao`, `tipo`.
 5. **`avaliacoes_sintomas/{id}`:** `id`, `usuario_id`, `data_hora`, `sintomas_selecionados`, `gravidade_geral`, `emergencia_acionada`, `observacoes`.
+6. **`users/{uid}/assessments/{assessmentId}`:** avaliações gravadas pelo aplicativo Flutter, com `createdAt` e `selectedAreas`.
+
+#### Compartilhamento entre Web e Mobile
+
+A Vitale-Web e o aplicativo Flutter usam o mesmo projeto Firebase (`vitale-b5e74`) e o mesmo Firebase Authentication. O documento `users/{uid}` também é compartilhado: o Flutter grava o perfil no formato usado pela Web (`nome`, `email` e `contatos_emergencia`), enquanto a senha permanece somente no Firebase Authentication.
+
+As regras do Cloud Firestore são globais ao projeto, não separadas por aplicativo. A versão combinada de referência local está em [`vitaleflutter/firestore.rules`](./vitaleflutter/firestore.rules): ela reúne as permissões da Web e acrescenta o acesso do Flutter a `users/{uid}/assessments/{assessmentId}`. Publicar esse arquivo substitui todas as regras atualmente ativas no projeto; portanto, revise o conjunto combinado antes do deploy e não publique regras exclusivas de uma das plataformas.
 
 ### 3.2 Diagrama de Entidades (Cloud Firestore)
 
@@ -278,7 +285,7 @@ flowchart TB
 | **`SEC-03`** | Proteção XSS | Inserir payloads `<script>alert(1)</script>`, `<img src=x onerror=alert(1)>`, `javascript:` e `vbscript:` em campos de texto | `sanitizeText` remove tags/esquemas/handlers perigosos; React escapa toda interpolação JSX; zero uso de `dangerouslySetInnerHTML` ou `eval`. | **Pass** |
 | **`SEC-04`** | Injeção (NoSQL / Cloud Firestore) | Inserir payloads `' OR '1'='1`, `admin'--` e `'; DROP TABLE users;--` em login, cadastro e campos livres | Aplicação usa Cloud Firestore NoSQL via Firebase SDK (sem engine SQL/PDO); e-mails inválidos são barrados pelo Zod e textos livres são tratados como strings literais sem execução. | **Pass** |
 | **`SEC-05`** | Proteção CSRF | Auditar rotas e mecanismo de autenticação em mutações | Ausência de rotas `/api` ou Server Actions baseadas em cookies; mutações exigem token JWT do Firebase Authentication validado pelas regras do Firestore. | **Pass** |
-| **`SEC-06`** | Dados Sensíveis (LGPD) | Auditar armazenamento de senhas, proteção de documentos e `firestore.rules` | Senhas nunca são gravadas no Firestore (hash gerenciado pelo Firebase Auth); `users/{uid}` e `avaliacoes_sintomas` restritos ao titular (`request.auth.uid`), `delete` bloqueado em `users`, catálogo somente leitura e bloqueio padrão para demais caminhos. | **Pass** |
+| **`SEC-06`** | Dados Sensíveis (LGPD) | Auditar armazenamento de senhas, proteção de documentos e `firestore.rules` | Senhas nunca são gravadas no Firestore (hash gerenciado pelo Firebase Auth); na Web, `users/{uid}` e `avaliacoes_sintomas` são restritos ao titular (`request.auth.uid`), `delete` bloqueado em `users`, catálogo somente leitura e bloqueio padrão para demais caminhos. A regra combinada também restringe `users/{uid}/assessments/{assessmentId}` ao titular; esse caminho mobile não foi coberto nesta execução de testes Web. | **Pass** |
 | **`BUILD-01`** | Qualidade & Build de Produção | Executar `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build` e sondagem HTTP | 14/14 testes passaram, 0 erros de ESLint/TypeScript, build Next.js 16.4.6 concluído e todas as rotas retornaram HTTP 200. | **Pass** |
 
 ---
@@ -302,7 +309,7 @@ flowchart TB
 
 ### 4.5 Recomendações e Observações Técnicas
 
-1. **Credenciais Firebase em Produção (`.env.local`):** Em sondagem ao projeto remoto `vitale-b5e74` utilizando as variáveis locais atuais, o Firebase retornou `auth/api-key-not-valid` e `PERMISSION_DENIED`. Antes da publicação ou testes E2E em produção, configure chaves Web válidas e ativas em `.env.local` e publique o arquivo [firestore.rules](firestore.rules) no Firebase Console/CLI (`firebase deploy --only firestore:rules`).
+1. **Credenciais e regras Firebase em Produção (`.env.local`):** Em sondagem ao projeto remoto `vitale-b5e74` utilizando as variáveis locais atuais, o Firebase retornou `auth/api-key-not-valid` e `PERMISSION_DENIED`. Antes da publicação ou testes E2E em produção, configure chaves Web válidas em `.env.local`. Como Web e Mobile compartilham o projeto, publique somente um conjunto combinado de regras que preserve os caminhos da Web e inclua `users/{uid}/assessments/{assessmentId}`. A referência combinada está em [`vitaleflutter/firestore.rules`](./vitaleflutter/firestore.rules); o deploy (`firebase deploy --only firestore:rules --project vitale-b5e74`) substitui todas as regras ativas.
 2. **Carga do Catálogo Clínico:** Após configurar o projeto Firebase ativo, execute `npm run seed` (com regras temporárias ou Firebase Admin SDK) para popular `especialidades`, `sintomas` e `recomendacoes`, garantindo que a aplicação não dependa apenas do fallback em memória (`seedData.ts`).
 3. **Ponto de Melhoria UX (`AnatomicalMap`):** O mapa anatômico interativo (`AnatomicalMap.tsx`) contempla pontos clicáveis para quase todas as regiões, exceto `olhos_ouvidos` (disponível hoje apenas na lista lateral de regiões). Recomenda-se adicionar o hotspot de olhos/ouvidos na cabeça em uma próxima iteração.
 4. **Conformidade LGPD (`cpf`):** Como o campo `cpf` é opcional e não é utilizado na tela `/perfil`, recomenda-se avaliar se sua persistência no documento `users/{uid}` é estritamente necessária ou se deve ser mascarada/armazenada apenas quando exigida por integração clínica futura.
@@ -348,4 +355,34 @@ npm run start
 
 # Popular o catálogo inicial no Firestore
 npm run seed
+```
+
+### 5.4 Deploy em servidor
+
+```bash
+# 1. Conexão com o servidor
+ssh <usuario>@<ip> -p <porta>
+
+# 2. Ver arquivos
+ls -la
+# Caso a pasta vitale/ não seja listada, é necessário baixá-la para o servidor
+
+# 3. Entrar na pasta
+cd vitale/
+
+# 4. Ativar o node
+# Verifique a versão do node atual do servidor, caso esteja abaixo da 26.5.0, ative um ambiente python para utilizar a versão correta
+source.nodeenv/bin/activate
+
+# 5. Entrar na pasta da versão correspondente do projeto
+cd vitaleNext
+# ou
+cd vitaleFlutter
+
+# 6. Executar em modo de desenvolvimento com "screen" antes para permanecer ativo caso o terminal seja fechado
+screen npm run dev
+
+# 7. Para finalizar a aplicação, em um novo terminal:
+ps ax
+kill -g <id do processo>
 ```

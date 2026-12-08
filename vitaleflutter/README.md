@@ -18,9 +18,11 @@ O app está em fase de protótipo navegável. O fluxo implementado é:
    no aplicativo de telefone do aparelho.
 
 O Firebase foi configurado para Android e o provedor Email/Password está
-habilitado. O código de autenticação e persistência está implementado. As regras
-de [firestore.rules](firestore.rules) foram publicadas e restringem o acesso à
-conta autenticada. Não há sincronização com API ou MongoDB.
+habilitado. O código de autenticação e persistência está implementado. O Flutter
+e a Vitale-Web compartilham o mesmo projeto Firebase; por isso, as regras do
+Firestore são globais. O arquivo [firestore.rules](firestore.rules) preserva as
+regras da Web e acrescenta o acesso do app às avaliações. Não há sincronização
+com API ou MongoDB.
 
 ## O que ainda não está implementado
 
@@ -34,11 +36,10 @@ conta autenticada. Não há sincronização com API ou MongoDB.
 - Configuração e validação em iOS. O projeto atual está configurado para
   desenvolvimento Android.
 
-As regras ativas permitem acesso somente a `users/{uid}` e
-`users/{uid}/assessments/{assessmentId}`, pelo usuário autenticado dono do UID.
-Elas negam acesso aos demais caminhos do Firestore. Portanto, a Vitale-Web não
-consegue ler ou gravar sua coleção atual no Firestore até que as regras sejam
-alinhadas com o modelo Web. MongoDB não é afetado.
+Os perfis de usuário usam o formato compartilhado da Web:
+`nome`, `email` e `contatos_emergencia`. O app Flutter grava suas avaliações em
+`users/{uid}/assessments/{assessmentId}`; as demais coleções de dados da Web
+mantêm as permissões definidas no arquivo de regras combinado.
 
 ### Decisão pendente: chamada e SMS em emergência
 
@@ -105,8 +106,10 @@ habilitado no Firebase Authentication. Para republicar regras após alterações
 firebase deploy --only firestore:rules --project vitale-b5e74
 ```
 
-Esse comando substitui todas as regras publicadas no projeto. Antes de ampliar o
-acesso, alinhe os caminhos e a autenticação da coleção da Vitale-Web com a equipe.
+Esse comando substitui todas as regras publicadas no projeto. O arquivo do
+Flutter mantém as permissões da Vitale-Web e adiciona somente o caminho de
+avaliações do app; revise-o antes de publicar qualquer mudança, pois não há
+regras separadas por aplicativo no mesmo projeto Firebase.
 
 ## Modelo Firestore proposto
 
@@ -115,23 +118,22 @@ documento do usuário, em vez de uma coleção separada:
 
 ```text
 users/{uid}
-  name
-  createdAt
-  updatedAt
-  emergencyContact
-    name
-    phone
-    relationship
+  nome
+  email
+  data_cadastro
+  ultima_atualizacao
+  contatos_emergencia: [{ id, nome, telefone, parentesco, principal }]
 
 users/{uid}/assessments/{assessmentId}
   createdAt
   selectedAreas: [{ areaId, name, severity }]
 ```
 
-`{uid}` é o identificador fornecido pelo Firebase Authentication. E-mail e senha
-ficam no Firebase Authentication, não no documento `users`. O formato das
-avaliações é inicial e precisa ser alinhado com os requisitos de triagem clínica.
-No Firestore, a coleção aparece quando o primeiro documento é criado.
+`{uid}` é o identificador fornecido pelo Firebase Authentication. O e-mail
+também é mantido no perfil para compatibilidade com a Vitale-Web; a senha fica
+somente no Firebase Authentication. O formato das avaliações é inicial e
+precisa ser alinhado com os requisitos de triagem clínica. No Firestore, a
+coleção aparece quando o primeiro documento é criado.
 
 O botão de emergência usa `url_launcher` para abrir um endereço `tel:` no
 aplicativo de telefone do dispositivo. A chamada não é iniciada diretamente

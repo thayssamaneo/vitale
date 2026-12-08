@@ -77,9 +77,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       _showMessage(authErrorMessage(error));
     } on FirebaseException catch (error) {
       _showMessage(
-        'A conta foi autenticada, mas o perfil não foi salvo '
-        '(erro: ${error.code}). Verifique a conexão e as regras do Firestore '
-        'e tente novamente.',
+        'A conta já foi criada, mas o perfil não foi salvo '
+        '(erro: ${error.code}). Confira as regras do Firestore e tente '
+        'novamente sem criar outra conta.',
       );
     } on StateError catch (error) {
       _showMessage(error.message);
@@ -99,6 +99,31 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       }
       _showMessage(
         'Sessão encerrada. Agora você pode criar uma conta com outro e-mail.',
+      );
+    } on FirebaseAuthException catch (error) {
+      if (mounted) {
+        _showMessage(authErrorMessage(error));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  Future<void> _goToLogin() async {
+    setState(() => _isSubmitting = true);
+    try {
+      if (_authController.currentUser != null) {
+        await _authController.signOut();
+      }
+      if (!mounted) {
+        return;
+      }
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.login,
+        (route) => false,
       );
     } on FirebaseAuthException catch (error) {
       if (mounted) {
@@ -300,6 +325,12 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   ),
                 ),
               ),
+            ),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: _isSubmitting ? null : _goToLogin,
+              icon: const Icon(Icons.login),
+              label: const Text('Já tem conta? Ir para o login'),
             ),
             const SizedBox(height: 18),
             const Row(

@@ -38,9 +38,17 @@ class AuthController {
         'Entre com o mesmo e-mail da conta antes de completar o cadastro.',
       );
     }
+    final accountEmail = user.email;
+    if (accountEmail == null || accountEmail.isEmpty) {
+      throw StateError('A conta autenticada não possui um e-mail válido.');
+    }
 
     await user.updateDisplayName(profile.name);
-    await _profileRepository.save(user.uid, profile);
+    await _profileRepository.save(
+      user.uid,
+      profile,
+      email: accountEmail,
+    );
   }
 
   Future<PatientProfile?> signIn({
