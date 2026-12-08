@@ -5,10 +5,12 @@ import '../app/app_routes.dart';
 import '../app/vitale_theme.dart';
 import '../controllers/auth_controller.dart';
 import '../controllers/symptom_selection_controller.dart';
+import '../models/clinical_catalog.dart';
 import '../models/patient_profile.dart';
 import '../models/symptom_area.dart';
 import '../models/triage_result.dart';
 import '../repositories/assessment_repository.dart';
+import '../repositories/medical_catalog_repository.dart';
 import 'widgets/body_diagram.dart';
 import 'widgets/step_header.dart';
 
@@ -24,52 +26,83 @@ class SymptomSelectionScreen extends StatefulWidget {
 class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
   final _controller = SymptomSelectionController();
   final _assessmentRepository = AssessmentRepository();
+  final _catalogRepository = MedicalCatalogRepository();
   final _authController = AuthController();
+  final _observationsController = TextEditingController();
+  late PatientProfile _profile;
+  ClinicalCatalog _catalog = ClinicalCatalog.seed;
+  String? _catalogMessage;
   bool _showBack = false;
+  bool _isLoadingCatalog = true;
   bool _isSavingAssessment = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = widget.profile;
+    _loadCatalog();
+  }
 
   @override
   void dispose() {
     _controller.dispose();
+    _observationsController.dispose();
     super.dispose();
   }
 
+  Future<void> _loadCatalog() async {
+    try {
+      final result = await _catalogRepository.fetch();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _catalog = result.catalog;
+        _catalogMessage = result.fallbackMessage;
+        _isLoadingCatalog = false;
+      });
+    } finally {
+      if (mounted && _isLoadingCatalog) {
+        setState(() => _isLoadingCatalog = false);
+      }
+    }
+  }
+
   Future<void> _continue() async {
-    if (_controller.selectedAreas.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Selecione pelo menos uma região.')),
-      );
+    if (_controller.selectedSymptoms.isEmpty) {
+      _showMessage('Selecione pelo menos um sintoma.');
+      return;
+    }
+    final severity = _controller.severity;
+    if (severity == null) {
+      _showMessage('Escolha a intensidade do que você sente.');
       return;
     }
 
-    final result = TriageResult(
-      profile: widget.profile,
-      selectedAreas: _controller.selectedAreas,
-      severityByArea: _controller.severityByArea,
+    var result = TriageResult(
+      profile: _profile,
+      selectedSymptoms: _controller.selectedSymptoms,
+      severity: severity,
+      observations: _observationsController.text.trim(),
     );
 
     setState(() => _isSavingAssessment = true);
     try {
-      await _assessmentRepository.save(result);
+      final id = await _assessmentRepository.save(result);
+      result = result.copyWith(id: id, recordedAt: DateTime.now());
     } on FirebaseException catch (error) {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Não foi possível salvar esta avaliação (${error.code}). '
-            'Você ainda pode continuar.',
-          ),
-        ),
+      _showMessage(
+        'Não foi possível salvar esta avaliação (${error.code}). '
+        'Você ainda pode ver as orientações, mas ela não aparecerá no histórico.',
       );
     } on StateError catch (error) {
       if (!mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${error.message} A avaliação não foi salva.')),
-      );
+      _showMessage('${error.message} A avaliação não foi salva.');
     } finally {
       if (mounted) {
         setState(() => _isSavingAssessment = false);
@@ -80,6 +113,17 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
       return;
     }
     Navigator.pushNamed(context, AppRoutes.recommendations, arguments: result);
+  }
+
+  Future<void> _openProfile() async {
+    final updatedProfile = await Navigator.pushNamed(
+      context,
+      AppRoutes.profile,
+      arguments: _profile,
+    );
+    if (updatedProfile is PatientProfile && mounted) {
+      setState(() => _profile = updatedProfile);
+    }
   }
 
   Future<void> _signOut() async {
@@ -94,22 +138,31 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
         (route) => false,
       );
     } on FirebaseAuthException catch (error) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(authErrorMessage(error))));
+      _showMessage(authErrorMessage(error));
     }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Vitale'),
+        title: const Text('Triagem de sintomas'),
         leading: IconButton(
           tooltip: 'Voltar',
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Meu perfil e histórico',
+            onPressed: _openProfile,
+            icon: const Icon(Icons.account_circle_outlined),
+          ),
           IconButton(
             tooltip: 'Sair da conta',
             onPressed: _signOut,
@@ -121,7 +174,7 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
         animation: _controller,
         builder: (context, _) {
           final selectedAreas = _controller.selectedAreas;
-          final selectedCount = selectedAreas.length;
+          final selectedSymptoms = _controller.selectedSymptoms;
           return Column(
             children: [
               Expanded(
@@ -130,16 +183,24 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
                   children: [
                     const StepHeader(
                       step: 2,
-                      title: 'Onde você sente desconforto?',
+                      title: 'Como você está se sentindo?',
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Olá, ${widget.profile.name}. Selecione uma ou mais regiões.',
+                      'Olá, ${_profile.name}. Marque as regiões e os sintomas que percebe agora.',
                       style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: const Color(0xFF625D59),
                         height: 1.4,
                       ),
                     ),
+                    if (_catalogMessage != null) ...[
+                      const SizedBox(height: 14),
+                      _InfoBanner(
+                        message: _catalogMessage!,
+                        icon: Icons.cloud_off_outlined,
+                        color: const Color(0xFFFFF1D6),
+                      ),
+                    ],
                     const SizedBox(height: 18),
                     Card(
                       clipBehavior: Clip.antiAlias,
@@ -169,10 +230,10 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
                             BodyDiagram(
                               showBack: _showBack,
                               selectedAreas: selectedAreas.toSet(),
-                              onAreaTap: _controller.toggle,
+                              onAreaTap: _controller.toggleArea,
                             ),
                             const Text(
-                              'Toque no corpo para marcar onde dói ou incomoda.',
+                              'Toque no desenho ou nos nomes das regiões para selecionar.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: Color(0xFF625D59),
@@ -183,49 +244,161 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Regiões do corpo',
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: SymptomArea.all.map((area) {
+                        final selected = _controller.isAreaSelected(area);
+                        return FilterChip(
+                          avatar: Icon(area.icon, size: 18),
+                          label: Text(area.name),
+                          selected: selected,
+                          onSelected: (_) => _controller.toggleArea(area),
+                          selectedColor: const Color(0xFFD8F4F0),
+                          checkmarkColor: VitaleTheme.primary,
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 20),
                     Row(
                       children: [
                         Expanded(
                           child: Text(
-                            selectedCount == 0
-                                ? 'Nenhuma região selecionada'
-                                : 'Regiões selecionadas ($selectedCount)',
+                            selectedSymptoms.isEmpty
+                                ? 'Selecione seus sintomas'
+                                : 'Sintomas selecionados (${selectedSymptoms.length})',
                             style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w800),
                           ),
                         ),
-                        if (selectedCount > 0)
+                        if (selectedAreas.isNotEmpty ||
+                            selectedSymptoms.isNotEmpty)
                           TextButton(
-                            onPressed: _controller.clear,
+                            onPressed: () {
+                              _observationsController.clear();
+                              _controller.clear();
+                            },
                             child: const Text('Limpar'),
                           ),
                       ],
                     ),
-                    if (selectedCount == 0)
+                    if (_isLoadingCatalog)
                       const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 12),
+                        padding: EdgeInsets.symmetric(vertical: 22),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (selectedAreas.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
                         child: Text(
-                          'As regiões que você marcar no desenho aparecerão aqui.',
+                          'Marque uma região no desenho ou na lista para ver os sintomas disponíveis.',
                           style: TextStyle(color: Color(0xFF625D59)),
                         ),
+                      )
+                    else
+                      ...selectedAreas.map((area) {
+                        final symptoms = _catalog.symptoms
+                            .where((symptom) => symptom.regionId == area.id)
+                            .toList(growable: false);
+                        return _RegionSymptomsCard(
+                          area: area,
+                          symptoms: symptoms,
+                          isSelected: _controller.isSymptomSelected,
+                          onSymptomTap: _controller.toggleSymptom,
+                          onAreaRemove: () => _controller.toggleArea(area),
+                        );
+                      }),
+                    if (_controller.hasVitalSymptom) ...[
+                      const SizedBox(height: 12),
+                      const _InfoBanner(
+                        message: 'Você marcou um sintoma de atenção prioritária. Ao concluir, veja as orientações de urgência e, se necessário, ligue 192.',
+                        icon: Icons.warning_amber_rounded,
+                        color: Color(0xFFFFE8E5),
                       ),
-                    ...selectedAreas.map(
-                      (area) => _SelectedAreaCard(
-                        area: area,
-                        severity: _controller.severityFor(area),
-                        onSeverityChanged: (severity) {
-                          if (severity.isEmpty) {
-                            _controller.toggle(area);
-                          } else {
-                            _controller.setSeverity(area, severity);
-                          }
-                        },
+                    ],
+                    const SizedBox(height: 20),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Qual é a intensidade do que você sente?',
+                              style: Theme.of(context).textTheme.titleMedium
+                                  ?.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              'Escolha a opção que melhor representa como você está agora.',
+                              style: TextStyle(color: Color(0xFF625D59)),
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              children: SymptomSeverity.values.map((severity) {
+                                final selected =
+                                    _controller.severity == severity;
+                                return Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 3,
+                                    ),
+                                    child: SizedBox(
+                                      height: 48,
+                                      child: selected
+                                          ? FilledButton(
+                                              onPressed: () => _controller
+                                                  .setSeverity(severity),
+                                              style: FilledButton.styleFrom(
+                                                padding: EdgeInsets.zero,
+                                                backgroundColor:
+                                                    severity ==
+                                                        SymptomSeverity.severe
+                                                    ? const Color(0xFFB42318)
+                                                    : null,
+                                              ),
+                                              child: Text(severity.label),
+                                            )
+                                          : OutlinedButton(
+                                              onPressed: () => _controller
+                                                  .setSeverity(severity),
+                                              style: OutlinedButton.styleFrom(
+                                                padding: EdgeInsets.zero,
+                                              ),
+                                              child: Text(severity.label),
+                                            ),
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: _observationsController,
+                      minLines: 3,
+                      maxLines: 5,
+                      maxLength: 500,
+                      onChanged: _controller.setObservations,
+                      decoration: const InputDecoration(
+                        labelText: 'Observações (opcional)',
+                        hintText: 'Conte há quanto tempo sente isso ou algo que considere importante.',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
                     const Text(
-                      'Esta demonstração não realiza diagnóstico médico.',
+                      'Estas orientações não substituem uma avaliação profissional nem realizam diagnóstico médico.',
                       style: TextStyle(color: Color(0xFF625D59), fontSize: 14),
                     ),
                   ],
@@ -263,21 +436,25 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
   }
 }
 
-class _SelectedAreaCard extends StatelessWidget {
-  const _SelectedAreaCard({
+class _RegionSymptomsCard extends StatelessWidget {
+  const _RegionSymptomsCard({
     required this.area,
-    required this.severity,
-    required this.onSeverityChanged,
+    required this.symptoms,
+    required this.isSelected,
+    required this.onSymptomTap,
+    required this.onAreaRemove,
   });
 
   final SymptomArea area;
-  final String severity;
-  final ValueChanged<String> onSeverityChanged;
+  final List<ClinicalSymptom> symptoms;
+  final bool Function(ClinicalSymptom) isSelected;
+  final ValueChanged<ClinicalSymptom> onSymptomTap;
+  final VoidCallback onAreaRemove;
 
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -297,7 +474,7 @@ class _SelectedAreaCard extends StatelessWidget {
                     children: [
                       Text(
                         area.name,
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       Text(
                         area.description,
@@ -308,48 +485,122 @@ class _SelectedAreaCard extends StatelessWidget {
                 ),
                 IconButton(
                   tooltip: 'Remover ${area.name}',
-                  onPressed: () => onSeverityChanged(''),
+                  onPressed: onAreaRemove,
                   icon: const Icon(Icons.close),
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            const Text(
-              'Qual a intensidade do desconforto?',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (final option in const ['Leve', 'Moderada', 'Intensa'])
-                  Expanded(
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 3),
-                      child: SizedBox(
-                        height: 48,
-                        child: severity == option
-                            ? FilledButton(
-                                onPressed: () => onSeverityChanged(option),
-                                style: FilledButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                ),
-                                child: Text(option),
-                              )
-                            : OutlinedButton(
-                                onPressed: () => onSeverityChanged(option),
-                                style: OutlinedButton.styleFrom(
-                                  padding: EdgeInsets.zero,
-                                ),
-                                child: Text(option),
-                              ),
+            const SizedBox(height: 10),
+            if (symptoms.isEmpty)
+              const Text(
+                'Ainda não há sintomas cadastrados para esta região.',
+                style: TextStyle(color: Color(0xFF625D59)),
+              )
+            else
+              ...symptoms.map((symptom) {
+                final selected = isSelected(symptom);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Checkbox(
+                        value: selected,
+                        onChanged: (_) => onSymptomTap(symptom),
                       ),
-                    ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onSymptomTap(symptom),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    symptom.name,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  if (symptom.isVital) const _PriorityLabel(),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                symptom.description,
+                                style: const TextStyle(
+                                  color: Color(0xFF625D59),
+                                  height: 1.35,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-              ],
-            ),
+                );
+              }),
           ],
         ),
       ),
     );
   }
+}
+
+class _PriorityLabel extends StatelessWidget {
+  const _PriorityLabel();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      color: Color(0xFFFFE8E5),
+      borderRadius: BorderRadius.all(Radius.circular(20)),
+    ),
+    child: Padding(
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      child: Text(
+        'Atenção prioritária',
+        style: TextStyle(
+          color: Color(0xFFB42318),
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    ),
+  );
+}
+
+class _InfoBanner extends StatelessWidget {
+  const _InfoBanner({
+    required this.message,
+    required this.icon,
+    required this.color,
+  });
+
+  final String message;
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: VitaleTheme.neutral),
+        const SizedBox(width: 10),
+        Expanded(child: Text(message, style: const TextStyle(height: 1.4))),
+      ],
+    ),
+  );
 }

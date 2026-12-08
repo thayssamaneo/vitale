@@ -17,7 +17,24 @@ class VitaleBrand extends StatelessWidget {
             color: VitaleTheme.primary,
             borderRadius: BorderRadius.circular(14),
           ),
-          child: const Icon(Icons.add, color: Colors.white, size: 30),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Icon(Icons.add, color: Colors.white, size: 30),
+              Positioned(
+                top: 7,
+                right: 7,
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: const BoxDecoration(
+                    color: VitaleTheme.tertiary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(width: 10),
         const Column(

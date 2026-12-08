@@ -18,25 +18,25 @@ class BodyDiagram extends StatelessWidget {
   final ValueChanged<SymptomArea> onAreaTap;
 
   static const _markers = <_BodyMarker>[
-    _BodyMarker('head', 0.50, 0.12, bothSides: true),
-    _BodyMarker('eyes', 0.50, 0.19),
-    _BodyMarker('throat', 0.50, 0.27),
-    _BodyMarker('chest', 0.50, 0.37),
-    _BodyMarker('stomach', 0.50, 0.48),
-    _BodyMarker('back', 0.50, 0.40, backOnly: true),
-    _BodyMarker('arms', 0.28, 0.40, bothSides: true),
-    _BodyMarker('arms', 0.72, 0.40, bothSides: true),
-    _BodyMarker('legs', 0.42, 0.72, bothSides: true),
-    _BodyMarker('legs', 0.58, 0.72, bothSides: true),
-    _BodyMarker('feet', 0.39, 0.94, bothSides: true),
-    _BodyMarker('feet', 0.61, 0.94, bothSides: true),
+    _BodyMarker('cabeca', 0.50, 0.12, bothSides: true),
+    _BodyMarker('olhos_ouvidos', 0.50, 0.19),
+    _BodyMarker('garganta', 0.50, 0.27, bothSides: true),
+    _BodyMarker('peito', 0.50, 0.37),
+    _BodyMarker('estomago', 0.50, 0.48),
+    _BodyMarker('costas', 0.50, 0.40, backOnly: true),
+    _BodyMarker('bracos', 0.28, 0.40, bothSides: true),
+    _BodyMarker('bracos', 0.72, 0.40, bothSides: true),
+    _BodyMarker('pernas', 0.42, 0.72, bothSides: true),
+    _BodyMarker('pernas', 0.58, 0.72, bothSides: true),
+    _BodyMarker('pes', 0.39, 0.94, bothSides: true),
+    _BodyMarker('pes', 0.61, 0.94, bothSides: true),
   ];
 
   List<_BodyMarker> get _visibleMarkers => _markers.where((marker) {
     if (marker.backOnly && !showBack) {
       return false;
     }
-    if (!showBack && marker.areaId == 'back') {
+    if (!showBack && marker.areaId == 'costas') {
       return false;
     }
     if (showBack && !marker.bothSides && !marker.backOnly) {

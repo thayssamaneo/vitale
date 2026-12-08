@@ -6,69 +6,89 @@ class SymptomArea {
     required this.name,
     required this.description,
     required this.icon,
+    required this.side,
   });
 
   final String id;
   final String name;
   final String description;
   final IconData icon;
+  final String side;
 
   static const all = <SymptomArea>[
     SymptomArea(
-      id: 'head',
-      name: 'Cabeça e crânio',
-      description: 'Dor de cabeça, tontura ou pressão',
+      id: 'cabeca',
+      name: 'Cabeça',
+      description: 'Enxaqueca, tontura, peso na testa, pressão',
       icon: Icons.face_outlined,
+      side: 'ambos',
     ),
     SymptomArea(
-      id: 'eyes',
-      name: 'Olhos e ouvidos',
-      description: 'Visão embaçada, zumbido ou irritação',
+      id: 'olhos_ouvidos',
+      name: 'Olhos e Ouvidos',
+      description: 'Zumbido, vista embaçada, ardência, irritação',
       icon: Icons.visibility_outlined,
+      side: 'frente',
     ),
     SymptomArea(
-      id: 'throat',
-      name: 'Garganta e pescoço',
-      description: 'Dor, rouquidão ou dificuldade para engolir',
+      id: 'garganta',
+      name: 'Garganta e Pescoço',
+      description: 'Dor ao engolir, rouquidão, torcicolo, queimação',
       icon: Icons.record_voice_over_outlined,
+      side: 'ambos',
     ),
     SymptomArea(
-      id: 'chest',
-      name: 'Peito e pulmão',
-      description: 'Dor no peito, tosse ou falta de ar',
+      id: 'peito',
+      name: 'Peito e Pulmão',
+      description: 'Falta de ar, aperto no peito, tosse, palpitação',
       icon: Icons.favorite_border,
+      side: 'frente',
     ),
     SymptomArea(
-      id: 'stomach',
-      name: 'Estômago e barriga',
-      description: 'Azia, cólica ou náusea',
+      id: 'estomago',
+      name: 'Estômago e Barriga',
+      description: 'Azia, cólicas, náusea, inchaço abdominal',
       icon: Icons.restaurant_outlined,
+      side: 'frente',
     ),
     SymptomArea(
-      id: 'back',
-      name: 'Costas e lombar',
-      description: 'Dor nas costas ou na coluna',
+      id: 'costas',
+      name: 'Costas e Lombar',
+      description: 'Pontadas, dor na coluna ao levantar, rigidez',
       icon: Icons.accessibility_new,
+      side: 'costas',
     ),
     SymptomArea(
-      id: 'arms',
-      name: 'Braços e mãos',
-      description: 'Dor, dormência ou fraqueza',
+      id: 'bracos',
+      name: 'Braços e Mãos',
+      description: 'Dormência, fraqueza ao segurar objetos, punhos',
       icon: Icons.pan_tool_outlined,
+      side: 'ambos',
     ),
     SymptomArea(
-      id: 'legs',
-      name: 'Pernas e joelhos',
-      description: 'Dor, inchaço ou dificuldade para caminhar',
+      id: 'pernas',
+      name: 'Pernas e Joelhos',
+      description: 'Dificuldade para caminhar, estalos, inchaço',
       icon: Icons.directions_walk_outlined,
+      side: 'ambos',
     ),
     SymptomArea(
-      id: 'feet',
-      name: 'Pés e tornozelos',
-      description: 'Queimação, formigamento ou inchaço',
+      id: 'pes',
+      name: 'Pés e Tornozelos',
+      description: 'Sensação de queimação, formigamento, calcanhar',
       icon: Icons.directions_run_outlined,
+      side: 'ambos',
     ),
   ];
+
+  static SymptomArea? byId(String id) {
+    for (final area in all) {
+      if (area.id == id) {
+        return area;
+      }
+    }
+    return null;
+  }
 
   @override
   bool operator ==(Object other) => other is SymptomArea && other.id == id;

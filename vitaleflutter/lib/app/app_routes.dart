@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/patient_profile.dart';
 import '../models/triage_result.dart';
 import '../views/login_screen.dart';
+import '../views/profile_screen.dart';
 import '../views/recommendations_screen.dart';
 import '../views/registration_screen.dart';
 import '../views/symptom_selection_screen.dart';
@@ -12,6 +13,7 @@ abstract final class AppRoutes {
   static const registration = '/register';
   static const symptoms = '/symptoms';
   static const recommendations = '/recommendations';
+  static const profile = '/profile';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -52,6 +54,15 @@ abstract final class AppRoutes {
         return MaterialPageRoute<void>(
           settings: settings,
           builder: (_) => RecommendationsScreen(result: result),
+        );
+      case profile:
+        final profile = settings.arguments;
+        if (profile is! PatientProfile) {
+          throw FlutterError('A rota de perfil precisa de um PatientProfile.');
+        }
+        return MaterialPageRoute<PatientProfile>(
+          settings: settings,
+          builder: (_) => ProfileScreen(profile: profile),
         );
       default:
         throw FlutterError('Rota não definida: ${settings.name}');

@@ -1,39 +1,65 @@
 import 'package:flutter/foundation.dart';
 
+import '../models/clinical_catalog.dart';
 import '../models/symptom_area.dart';
+import '../models/triage_result.dart';
 
 class SymptomSelectionController extends ChangeNotifier {
   final Set<SymptomArea> _selectedAreas = {};
-  final Map<String, String> _severityByArea = {};
+  final Map<String, ClinicalSymptom> _selectedSymptoms = {};
+  SymptomSeverity? _severity;
+  String _observations = '';
 
   List<SymptomArea> get selectedAreas => List.unmodifiable(_selectedAreas);
+  List<ClinicalSymptom> get selectedSymptoms =>
+      List.unmodifiable(_selectedSymptoms.values);
+  SymptomSeverity? get severity => _severity;
+  String get observations => _observations;
 
-  Map<String, String> get severityByArea => Map.unmodifiable(_severityByArea);
+  bool isAreaSelected(SymptomArea area) => _selectedAreas.contains(area);
+  bool isSymptomSelected(ClinicalSymptom symptom) =>
+      _selectedSymptoms.containsKey(symptom.id);
 
-  bool isSelected(SymptomArea area) => _selectedAreas.contains(area);
+  bool get hasVitalSymptom =>
+      _selectedSymptoms.values.any((symptom) => symptom.isVital);
 
-  String severityFor(SymptomArea area) =>
-      _severityByArea[area.id] ?? 'Moderada';
-
-  void toggle(SymptomArea area) {
+  void toggleArea(SymptomArea area) {
     if (!_selectedAreas.add(area)) {
       _selectedAreas.remove(area);
-      _severityByArea.remove(area.id);
+      _selectedSymptoms.removeWhere(
+        (_, symptom) => symptom.regionId == area.id,
+      );
     }
     notifyListeners();
   }
 
-  void setSeverity(SymptomArea area, String severity) {
-    if (!_selectedAreas.contains(area)) {
-      return;
+  void toggleSymptom(ClinicalSymptom symptom) {
+    if (_selectedSymptoms.containsKey(symptom.id)) {
+      _selectedSymptoms.remove(symptom.id);
+    } else {
+      final area = SymptomArea.byId(symptom.regionId ?? '');
+      if (area != null) {
+        _selectedAreas.add(area);
+      }
+      _selectedSymptoms[symptom.id] = symptom;
     }
-    _severityByArea[area.id] = severity;
     notifyListeners();
+  }
+
+  void setSeverity(SymptomSeverity severity) {
+    _severity = severity;
+    notifyListeners();
+  }
+
+  void setObservations(String observations) {
+    _observations = observations;
   }
 
   void clear() {
     _selectedAreas.clear();
-    _severityByArea.clear();
+    _selectedSymptoms.clear();
+    _severity = null;
+    _observations = '';
     notifyListeners();
   }
 }

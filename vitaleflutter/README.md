@@ -6,60 +6,53 @@ diagramas estão no [README principal](../README.md).
 
 ## Situação atual
 
-O app está em fase de protótipo navegável. O fluxo implementado é:
+O fluxo mobile acompanha as principais telas da Vitale-Web:
 
-1. **Cadastro e login:** usa Firebase Authentication com e-mail e senha; o
-   perfil e um contato de confiança são salvos no Cloud Firestore.
-2. **Sinalização de sintomas:** seleciona uma ou mais regiões em um diagrama
-   corporal interativo, com vistas frontal e posterior, e informa a intensidade.
-   Ao avançar, a avaliação é salva na conta autenticada.
-3. **Orientações e contato:** exibe as regiões selecionadas e oferece um botão
-   para abrir o discador com o telefone do contato. A pessoa confirma a ligação
-   no aplicativo de telefone do aparelho.
+1. **Cadastro e login:** Firebase Authentication com e-mail e senha; perfil,
+   dados opcionais (idade, CPF e CEP) e contato principal são salvos no
+   Firestore compartilhado.
+2. **Triagem:** mapa corporal frente/costas e lista de nove regiões; seleção dos
+   sintomas específicos, intensidade geral e observações. O catálogo é lido das
+   coleções compartilhadas e tem uma cópia local de contingência.
+3. **Orientações:** resumo da triagem, indicação de especialidades,
+   recomendações filtradas pelo sintoma e intensidade, alerta para gravidade
+   alta/sintomas prioritários, acesso ao SAMU 192 e exercício de respiração
+   guiada.
+4. **Perfil:** edição de nome, idade e CEP; CRUD de múltiplos contatos (um
+   principal); histórico das cinco triagens mais recentes, compartilhado com a
+   Web.
+
+O botão de ligação abre o discador para a pessoa revisar e iniciar a chamada.
+O app não inicia chamadas automaticamente nem envia SMS ou localização. Esse
+comportamento não foi confirmado como implementação da Web e não deve ser
+ativado sem validação dos requisitos de emergência.
 
 O Firebase foi configurado para Android e o provedor Email/Password está
-habilitado. O código de autenticação e persistência está implementado. O Flutter
-e a Vitale-Web compartilham o mesmo projeto Firebase; por isso, as regras do
-Firestore são globais. O arquivo [firestore.rules](firestore.rules) preserva as
-regras da Web e acrescenta o acesso do app às avaliações. Não há sincronização
-com API ou MongoDB.
+habilitado. Flutter e Vitale-Web compartilham o mesmo projeto Firebase e, por
+isso, as regras do Firestore são globais. O arquivo
+[firestore.rules](firestore.rules) preserva as regras da Web e mantém acesso
+restrito às avaliações do próprio usuário.
 
 ## O que ainda não está implementado
 
-- Edição de perfil e de contato de emergência.
 - Recuperação de senha e verificação de e-mail.
-- Sincronização com a API e o banco de dados do sistema.
-- Regras de triagem clínica, identificação de gravidade e indicação de
-  especialidades médicas.
-- Recomendações médicas revisadas e adequadas a cada sintoma.
+- Sincronização com a API e o banco de dados externo do sistema.
 - Localização por GPS e envio de SMS.
 - Configuração e validação em iOS. O projeto atual está configurado para
   desenvolvimento Android.
-
-Os perfis de usuário usam o formato compartilhado da Web:
-`nome`, `email` e `contatos_emergencia`. O app Flutter grava suas avaliações em
-`users/{uid}/assessments/{assessmentId}`; as demais coleções de dados da Web
-mantêm as permissões definidas no arquivo de regras combinado.
-
-### Decisão pendente: chamada e SMS em emergência
-
-O README principal descreve iniciar uma chamada e enviar a localização por SMS
-automaticamente. Para o protótipo mobile, a decisão atual é **abrir o discador
-sem iniciar a chamada**; o envio de SMS e a localização não fazem parte do fluxo
-atual. Antes da implementação final, alinhar esse comportamento e os requisitos
-de emergência com a equipe e atualizar a documentação principal, se essa for a
-decisão definitiva.
+- Revisão final do conteúdo de triagem e recomendações por profissionais de
+  saúde antes de qualquer uso clínico.
 
 ## Estrutura do código
 
 ```text
 lib/
   app/          configuração do app, rotas e tema
-  controllers/  autenticação, cadastro, seleção de sintomas e discador
-  models/       perfil, regiões do corpo e resultado da triagem
-  repositories/ persistência de perfil e avaliações no Firestore
-  services/     integração com Firebase Authentication
-  views/        telas e componentes visuais
+  controllers/  autenticação, cadastro e seleção de sintomas
+  models/       perfil, catálogo clínico e resultado da triagem
+  repositories/ perfil, catálogo e avaliações no Firestore
+  services/     autenticação e resolução de orientações clínicas
+  views/        telas de login, triagem, orientações e perfil
 main.dart       ponto de entrada
 test/           testes dos controladores e do diagrama corporal
 ```
@@ -111,29 +104,35 @@ Flutter mantém as permissões da Vitale-Web e adiciona somente o caminho de
 avaliações do app; revise-o antes de publicar qualquer mudança, pois não há
 regras separadas por aplicativo no mesmo projeto Firebase.
 
-## Modelo Firestore proposto
+## Modelo Firestore compartilhado
 
-Como a conta terá somente um contato de emergência, ele fica embutido no
-documento do usuário, em vez de uma coleção separada:
+Os dados de perfil e triagem usam os mesmos documentos da Vitale-Web:
 
 ```text
 users/{uid}
   nome
   email
+  idade? / cpf? / cep?
   data_cadastro
   ultima_atualizacao
   contatos_emergencia: [{ id, nome, telefone, parentesco, principal }]
 
-users/{uid}/assessments/{assessmentId}
-  createdAt
-  selectedAreas: [{ areaId, name, severity }]
+avaliacoes_sintomas/{assessmentId}
+  usuario_id
+  data_hora
+  sintomas_selecionados
+  gravidade_geral
+  emergencia_acionada
+  observacoes
 ```
 
 `{uid}` é o identificador fornecido pelo Firebase Authentication. O e-mail
 também é mantido no perfil para compatibilidade com a Vitale-Web; a senha fica
-somente no Firebase Authentication. O formato das avaliações é inicial e
-precisa ser alinhado com os requisitos de triagem clínica. No Firestore, a
-coleção aparece quando o primeiro documento é criado.
+somente no Firebase Authentication. O caminho antigo
+`users/{uid}/assessments/{assessmentId}` permanece nas regras combinadas para
+compatibilidade com dados gerados por versões anteriores; novas avaliações
+usam `avaliacoes_sintomas`. Os registros antigos ainda não são migrados para o
+histórico compartilhado.
 
 O botão de emergência usa `url_launcher` para abrir um endereço `tel:` no
 aplicativo de telefone do dispositivo. A chamada não é iniciada diretamente
@@ -145,5 +144,5 @@ pelo Vitale.
 - Manter alternativas acessíveis aos alvos interativos do diagrama.
 - Não apresentar o protótipo como diagnóstico ou substituto de atendimento
   profissional.
-- Validar com a equipe o conteúdo de triagem e emergência antes de disponibilizar
-  recomendações clínicas.
+- Revisar com profissionais de saúde o conteúdo de triagem e emergência antes
+  de disponibilizar recomendações clínicas.

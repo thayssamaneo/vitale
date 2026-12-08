@@ -30,7 +30,7 @@ void main() {
           Offset(diagramRect.width * 0.5, diagramRect.height * 0.37),
     );
 
-    expect(tappedArea?.id, 'chest');
+    expect(tappedArea?.id, 'peito');
   });
 
   testWidgets('the back view exposes the back region marker', (tester) async {
@@ -59,6 +59,6 @@ void main() {
           Offset(diagramRect.width * 0.5, diagramRect.height * 0.4),
     );
 
-    expect(tappedArea?.id, 'back');
+    expect(tappedArea?.id, 'costas');
   });
 }

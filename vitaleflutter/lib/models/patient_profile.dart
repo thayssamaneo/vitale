@@ -1,70 +1,177 @@
+class EmergencyContact {
+  const EmergencyContact({
+    required this.id,
+    required this.name,
+    required this.phone,
+    required this.relationship,
+    this.isPrimary = false,
+  });
+
+  final String id;
+  final String name;
+  final String phone;
+  final String relationship;
+  final bool isPrimary;
+
+  Map<String, dynamic> toFirestore() => {
+    'id': id,
+    'nome': name,
+    'telefone': phone,
+    'parentesco': relationship,
+    'principal': isPrimary,
+  };
+
+  EmergencyContact copyWith({
+    String? id,
+    String? name,
+    String? phone,
+    String? relationship,
+    bool? isPrimary,
+  }) => EmergencyContact(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    phone: phone ?? this.phone,
+    relationship: relationship ?? this.relationship,
+    isPrimary: isPrimary ?? this.isPrimary,
+  );
+
+  factory EmergencyContact.fromFirestore(
+    Map<String, dynamic> data, {
+    required String fallbackId,
+  }) {
+    final name = data['nome'] ?? data['name'];
+    final phone = data['telefone'] ?? data['phone'];
+    final relationship = data['parentesco'] ?? data['relationship'];
+    if (name is! String || phone is! String || relationship is! String) {
+      throw const FormatException('Contato de emergência inválido.');
+    }
+
+    final id = data['id'];
+    return EmergencyContact(
+      id: id is String && id.isNotEmpty ? id : fallbackId,
+      name: name,
+      phone: phone,
+      relationship: relationship,
+      isPrimary: data['principal'] == true,
+    );
+  }
+}
+
 class PatientProfile {
   const PatientProfile({
     required this.name,
-    required this.emergencyContactName,
-    required this.emergencyPhone,
-    required this.relationship,
+    this.email = '',
+    this.age,
+    this.cpf,
+    this.cep,
+    this.emergencyContacts = const [],
   });
 
   final String name;
-  final String emergencyContactName;
-  final String emergencyPhone;
-  final String relationship;
+  final String email;
+  final int? age;
+  final String? cpf;
+  final String? cep;
+  final List<EmergencyContact> emergencyContacts;
 
-  Map<String, dynamic> toFirestore({required String email}) => {
+  EmergencyContact? get primaryEmergencyContact {
+    for (final contact in emergencyContacts) {
+      if (contact.isPrimary) {
+        return contact;
+      }
+    }
+    return emergencyContacts.isEmpty ? null : emergencyContacts.first;
+  }
+
+  String get emergencyContactName => primaryEmergencyContact?.name ?? '';
+  String get emergencyPhone => primaryEmergencyContact?.phone ?? '';
+  String get relationship => primaryEmergencyContact?.relationship ?? '';
+
+  Map<String, dynamic> toFirestore({String? email}) => {
     'nome': name,
-    'email': email,
-    'contatos_emergencia': [
-      {
-        'id': 'contato_principal_flutter',
-        'nome': emergencyContactName,
-        'telefone': emergencyPhone,
-        'parentesco': relationship,
-        'principal': true,
-      },
-    ],
+    'email': email ?? this.email,
+    'contatos_emergencia': emergencyContacts
+        .map((contact) => contact.toFirestore())
+        .toList(growable: false),
+    if (age != null) 'idade': age,
+    if (cpf != null && cpf!.isNotEmpty) 'cpf': cpf,
+    if (cep != null && cep!.isNotEmpty) 'cep': cep,
   };
 
-  factory PatientProfile.fromFirestore(Map<String, dynamic> data) {
+  PatientProfile copyWith({
+    String? name,
+    String? email,
+    int? age,
+    bool clearAge = false,
+    String? cpf,
+    String? cep,
+    List<EmergencyContact>? emergencyContacts,
+  }) => PatientProfile(
+    name: name ?? this.name,
+    email: email ?? this.email,
+    age: clearAge ? null : age ?? this.age,
+    cpf: cpf ?? this.cpf,
+    cep: cep ?? this.cep,
+    emergencyContacts: emergencyContacts ?? this.emergencyContacts,
+  );
+
+  factory PatientProfile.fromFirestore(
+    Map<String, dynamic> data, {
+    String fallbackEmail = '',
+  }) {
     final name = data['nome'] ?? data['name'];
     if (name is! String) {
       throw const FormatException('Perfil do usuário inválido no Firestore.');
     }
 
-    Map<String, dynamic>? contactData;
-    final contacts = data['contatos_emergencia'];
-    if (contacts is List) {
-      for (final contact in contacts) {
-        if (contact is Map) {
-          contactData ??= Map<String, dynamic>.from(contact);
-          if (contact['principal'] == true) {
-            contactData = Map<String, dynamic>.from(contact);
-            break;
-          }
+    final contacts = <EmergencyContact>[];
+    final contactsData = data['contatos_emergencia'];
+    if (contactsData is List) {
+      for (var index = 0; index < contactsData.length; index++) {
+        final item = contactsData[index];
+        if (item is! Map) {
+          throw const FormatException('Contato de emergência inválido.');
         }
+        contacts.add(
+          EmergencyContact.fromFirestore(
+            Map<String, dynamic>.from(item),
+            fallbackId: 'contato_$index',
+          ),
+        );
+      }
+    } else if (contactsData != null) {
+      throw const FormatException('Lista de contatos inválida.');
+    }
+
+    if (contacts.isEmpty) {
+      final legacyContact = data['emergencyContact'];
+      if (legacyContact is Map) {
+        contacts.add(
+          EmergencyContact.fromFirestore(
+            Map<String, dynamic>.from(legacyContact),
+            fallbackId: 'contato_legado',
+          ).copyWith(isPrimary: true),
+        );
       }
     }
 
-    final legacyContact = data['emergencyContact'];
-    if (contactData == null && legacyContact is Map) {
-      contactData = Map<String, dynamic>.from(legacyContact);
-    }
-
-    final contactName = contactData?['nome'] ?? contactData?['name'];
-    final phone = contactData?['telefone'] ?? contactData?['phone'];
-    final relationship =
-        contactData?['parentesco'] ?? contactData?['relationship'];
-    if (contactName is! String ||
-        phone is! String ||
-        relationship is! String) {
-      throw const FormatException('Contato de emergência inválido.');
-    }
+    final ageValue = data['idade'];
+    final age = ageValue is int
+        ? ageValue
+        : ageValue is String
+        ? int.tryParse(ageValue)
+        : null;
+    final email = data['email'];
+    final cpf = data['cpf'];
+    final cep = data['cep'];
 
     return PatientProfile(
       name: name,
-      emergencyContactName: contactName,
-      emergencyPhone: phone,
-      relationship: relationship,
+      email: email is String ? email : fallbackEmail,
+      age: age,
+      cpf: cpf is String ? cpf : null,
+      cep: cep is String ? cep : null,
+      emergencyContacts: List.unmodifiable(contacts),
     );
   }
 }

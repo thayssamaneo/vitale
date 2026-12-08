@@ -48,8 +48,8 @@ De acordo com as necessidades dos stakeholders, as funções essenciais do siste
 | **1** | **Gestão de conta e contatos** | Cadastro, autenticação, edição de dados do usuário, histórico de triagens e CRUD de contatos de emergência. | Web & Mobile |
 | **2** | **Sinalização de sintomas e indicação de especialistas** | Seleção intuitiva de sintomas por região corporal (mapa anatômico frente/costas ou lista acessível), gravidade e indicação automática de especialidades médicas. | Web & Mobile |
 | **3** | **Recomendações para amenização de sintomas** | Exibição de orientações práticas de acordo com os sintomas e gravidade relatados, além de exercício interativo de respiração guiada. | Web & Mobile |
-| **4** | **Contato com número de emergência** | Na Web: Alerta Crítico com acesso rápido ao SAMU 192 (`tel:192` / copiar) e discagem/cópia do contato principal. No Mobile: discagem automática nativa. | Web (apoio) & Mobile (automático) |
-| **5** | **Localização do paciente** | Em caso de sintomas graves no aplicativo mobile, coleta a localização em tempo real e envia SMS com as coordenadas ao contato de emergência. | Mobile |
+| **4** | **Contato com número de emergência** | Na Web e no Mobile: alerta de urgência, acesso ao SAMU 192 e contato principal. No Mobile, o app abre o discador e a pessoa confirma a ligação. | Web & Mobile |
+| **5** | **Localização do paciente** | Localização em tempo real e envio de SMS em caso de sintomas graves são requisitos futuros; não fazem parte do fluxo implementado. | Planejado |
 
 ### 1.3 Rotas e Telas da Aplicação Web (`vitaleNext`)
 
@@ -67,7 +67,7 @@ De acordo com as necessidades dos stakeholders, as funções essenciais do siste
 * **Backend & Persistência (BaaS):** [Firebase Authentication](https://firebase.google.com/docs/auth) (E-mail/Senha com tokens JWT) e [Cloud Firestore](https://firebase.google.com/docs/firestore) (banco NoSQL com modelo adaptado do MER).
 * **Validação e Segurança:** [Zod](https://zod.dev/), sanitização contra XSS (`sanitizeText`), validação real de dígitos verificadores de CPF (`isValidCPF`) e [regras combinadas do Firebase](./vitaleflutter/firestore.rules) em conformidade com a LGPD.
 * **Qualidade e Testes:** ESLint, TypeScript (`tsc --noEmit`) e suíte automatizada com `node:test` (`npm test`).
-* **Escopo Mobile Complementar:** Flutter/Dart (`vitaleflutter`) para recursos nativos de ligação automática (`RF-04`) e envio de coordenadas via SMS (`RF-05`).
+* **Escopo Mobile Complementar:** Flutter/Dart (`vitaleflutter`) para triagem, orientações, perfil compartilhado e abertura manual do discador; chamada automática e SMS/localização não estão implementados.
 
 ### 1.5 Diretrizes de Acessibilidade e UX Sênior (`RNF-01`)
 1. **WCAG 2.1 AA:** Alto contraste entre texto (`#1e1b19`) e fundo (`#fff8f5`), estados de erro em `#ba1a1a` e foco por teclado `:focus-visible` com contorno de `3px`.
@@ -86,8 +86,8 @@ De acordo com as necessidades dos stakeholders, as funções essenciais do siste
 | **`RF-01`** | Gestão e Autenticação de Usuários | O sistema deve permitir o cadastro, login, edição de perfil e gerenciamento de contatos de emergência, validando dados essenciais no cadastro e edição. | Web e Mobile |
 | **`RF-02`** | Sinalização e Triagem de Sintomas | O sistema deve permitir ao usuário selecionar sintomas de forma intuitiva, informar a gravidade e sugerir automaticamente especialidades médicas indicadas com base no relato. | Web e Mobile |
 | **`RF-03`** | Recomendações de Técnicas | O sistema deve realizar recomendações de técnicas para amenização de sintomas de acordo com a gravidade identificada. | Web e Mobile |
-| **`RF-04`** | Ligação para Contato de Emergência | Em caso de sintomas graves em áreas vitais, iniciar ligação para o contato de emergência (discagem automática no app mobile; atalho `tel:` e destaque crítico na web). | Mobile (nativo) / Web (apoio) |
-| **`RF-05`** | Localizar Paciente | Coletar a localização em tempo real do paciente e enviá-la por SMS ao contato de emergência em caso de sintomas graves. | Mobile |
+| **`RF-04`** | Ligação para Contato de Emergência | Em caso de gravidade alta ou sintoma prioritário, oferecer acesso ao SAMU 192 e ao contato principal. No mobile, abrir o discador sem iniciar a chamada. | Web & Mobile |
+| **`RF-05`** | Localizar Paciente | Requisito futuro: coletar localização em tempo real e enviá-la por SMS ao contato em caso de sintomas graves. | Planejado |
 
 ### 2.2 Requisitos Não Funcionais (RNF)
 
@@ -111,13 +111,13 @@ De acordo com as necessidades dos stakeholders, as funções essenciais do siste
 3. **`sintomas/{id}`:** `id`, `especialidade_id`, `nome`, `descricao`, `regiao_corporal`, `area_vital`.
 4. **`recomendacoes/{id}`:** `id`, `sintoma_id`, `gravidade_alvo`, `titulo`, `descricao`, `tipo`.
 5. **`avaliacoes_sintomas/{id}`:** `id`, `usuario_id`, `data_hora`, `sintomas_selecionados`, `gravidade_geral`, `emergencia_acionada`, `observacoes`.
-6. **`users/{uid}/assessments/{assessmentId}`:** avaliações gravadas pelo aplicativo Flutter, com `createdAt` e `selectedAreas`.
+6. **`users/{uid}/assessments/{assessmentId}`:** caminho legado de avaliações geradas por versões anteriores do Flutter; novas avaliações usam `avaliacoes_sintomas`.
 
 #### Compartilhamento entre Web e Mobile
 
-A Vitale-Web e o aplicativo Flutter usam o mesmo projeto Firebase (`vitale-b5e74`) e o mesmo Firebase Authentication. O documento `users/{uid}` também é compartilhado: o Flutter grava o perfil no formato usado pela Web (`nome`, `email` e `contatos_emergencia`), enquanto a senha permanece somente no Firebase Authentication.
+A Vitale-Web e o aplicativo Flutter usam o mesmo projeto Firebase (`vitale-b5e74`) e o mesmo Firebase Authentication. O documento `users/{uid}`, os catálogos clínicos e a coleção `avaliacoes_sintomas` são compartilhados; o Flutter grava os mesmos campos da Web, enquanto a senha permanece somente no Firebase Authentication.
 
-As regras do Cloud Firestore são globais ao projeto, não separadas por aplicativo. A versão combinada de referência local está em [`vitaleflutter/firestore.rules`](./vitaleflutter/firestore.rules): ela reúne as permissões da Web e acrescenta o acesso do Flutter a `users/{uid}/assessments/{assessmentId}`. Publicar esse arquivo substitui todas as regras atualmente ativas no projeto; portanto, revise o conjunto combinado antes do deploy e não publique regras exclusivas de uma das plataformas.
+As regras do Cloud Firestore são globais ao projeto, não separadas por aplicativo. A versão combinada de referência local está em [`vitaleflutter/firestore.rules`](./vitaleflutter/firestore.rules): ela preserva as permissões da Web e o acesso restrito ao caminho legado de avaliações mobile. Publicar esse arquivo substitui todas as regras atualmente ativas no projeto; revise o conjunto combinado antes do deploy e não publique regras exclusivas de uma das plataformas.
 
 ### 3.2 Diagrama de Entidades (Cloud Firestore)
 
@@ -244,7 +244,7 @@ flowchart TB
   * Perfil, Histórico de Triagens e Contatos de Emergência (`/perfil` e `AccessibleModal`)
   * Responsividade, Acessibilidade (`RNF-01`) e Segurança (`SEC-01` a `SEC-06` + `firestore.rules`)
 * **Fora do Escopo:**
-  * Aplicativo Mobile Flutter (`vitaleflutter`), incluindo discagem telefônica automática nativa (`RF-04`) e envio de localização por SMS (`RF-05`).
+  * Fluxos mobile além dos testes unitários locais do Flutter; a chamada automática e o envio de localização por SMS não estão implementados.
   * Testes de carga/estresse em produção e integrações externas com Google Maps API.
 
 ---
@@ -309,7 +309,7 @@ flowchart TB
 
 ### 4.5 Recomendações e Observações Técnicas
 
-1. **Credenciais e regras Firebase em Produção (`.env.local`):** Em sondagem ao projeto remoto `vitale-b5e74` utilizando as variáveis locais atuais, o Firebase retornou `auth/api-key-not-valid` e `PERMISSION_DENIED`. Antes da publicação ou testes E2E em produção, configure chaves Web válidas em `.env.local`. Como Web e Mobile compartilham o projeto, publique somente um conjunto combinado de regras que preserve os caminhos da Web e inclua `users/{uid}/assessments/{assessmentId}`. A referência combinada está em [`vitaleflutter/firestore.rules`](./vitaleflutter/firestore.rules); o deploy (`firebase deploy --only firestore:rules --project vitale-b5e74`) substitui todas as regras ativas.
+1. **Credenciais e regras Firebase em Produção (`.env.local`):** Em sondagem ao projeto remoto `vitale-b5e74` utilizando as variáveis locais atuais, o Firebase retornou `auth/api-key-not-valid` e `PERMISSION_DENIED`. Antes da publicação ou testes E2E em produção, configure chaves Web válidas em `.env.local`. Como Web e Mobile compartilham o projeto, publique somente um conjunto combinado de regras que preserve os caminhos da Web e, se necessário, o acesso ao caminho legado `users/{uid}/assessments/{assessmentId}`. As novas avaliações mobile usam `avaliacoes_sintomas`. A referência combinada está em [`vitaleflutter/firestore.rules`](./vitaleflutter/firestore.rules); o deploy (`firebase deploy --only firestore:rules --project vitale-b5e74`) substitui todas as regras ativas.
 2. **Carga do Catálogo Clínico:** Após configurar o projeto Firebase ativo, execute `npm run seed` (com regras temporárias ou Firebase Admin SDK) para popular `especialidades`, `sintomas` e `recomendacoes`, garantindo que a aplicação não dependa apenas do fallback em memória (`seedData.ts`).
 3. **Ponto de Melhoria UX (`AnatomicalMap`):** O mapa anatômico interativo (`AnatomicalMap.tsx`) contempla pontos clicáveis para quase todas as regiões, exceto `olhos_ouvidos` (disponível hoje apenas na lista lateral de regiões). Recomenda-se adicionar o hotspot de olhos/ouvidos na cabeça em uma próxima iteração.
 4. **Conformidade LGPD (`cpf`):** Como o campo `cpf` é opcional e não é utilizado na tela `/perfil`, recomenda-se avaliar se sua persistência no documento `users/{uid}` é estritamente necessária ou se deve ser mascarada/armazenada apenas quando exigida por integração clínica futura.

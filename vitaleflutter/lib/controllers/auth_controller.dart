@@ -44,11 +44,7 @@ class AuthController {
     }
 
     await user.updateDisplayName(profile.name);
-    await _profileRepository.save(
-      user.uid,
-      profile,
-      email: accountEmail,
-    );
+    await _profileRepository.save(user.uid, profile, email: accountEmail);
   }
 
   Future<PatientProfile?> signIn({
@@ -63,7 +59,10 @@ class AuthController {
     if (user == null) {
       throw StateError('O Firebase não retornou o usuário autenticado.');
     }
-    return _profileRepository.getByUid(user.uid);
+    return _profileRepository.getByUid(
+      user.uid,
+      fallbackEmail: user.email ?? '',
+    );
   }
 
   Future<PatientProfile?> restoreProfile() async {
@@ -71,7 +70,10 @@ class AuthController {
     if (user == null) {
       return null;
     }
-    return _profileRepository.getByUid(user.uid);
+    return _profileRepository.getByUid(
+      user.uid,
+      fallbackEmail: user.email ?? '',
+    );
   }
 
   Future<void> signOut() => _authService.signOut();

@@ -22,10 +22,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   final _authController = AuthController();
   final _nameController = TextEditingController();
   final _emailController = TextEditingController();
+  final _ageController = TextEditingController();
+  final _cpfController = TextEditingController();
+  final _cepController = TextEditingController();
   final _passwordController = TextEditingController();
   final _contactNameController = TextEditingController();
   final _phoneController = TextEditingController();
-  String _relationship = 'Filha(o)';
+  String _relationship = 'Filho(a)';
   bool _isSubmitting = false;
 
   @override
@@ -38,6 +41,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   void dispose() {
     _nameController.dispose();
     _emailController.dispose();
+    _ageController.dispose();
+    _cpfController.dispose();
+    _cepController.dispose();
     _passwordController.dispose();
     _contactNameController.dispose();
     _phoneController.dispose();
@@ -51,9 +57,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
     final profile = _controller.createProfile(
       name: _nameController.text,
+      email: _emailController.text,
       emergencyContactName: _contactNameController.text,
       emergencyPhone: _phoneController.text,
       relationship: _relationship,
+      age: _ageController.text,
+      cpf: _cpfController.text,
+      cep: _cepController.text,
     );
 
     setState(() => _isSubmitting = true);
@@ -201,7 +211,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                       const SizedBox(height: 20),
                       _buildTextField(
                         controller: _nameController,
-                        label: 'Seu nome',
+                        label: 'Nome completo',
                         hint: 'Como podemos chamar você?',
                         icon: Icons.person_outline,
                         validator: _controller.validateName,
@@ -215,6 +225,45 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         keyboardType: TextInputType.emailAddress,
                         validator: _controller.validateEmail,
                         autofillHints: const [AutofillHints.newUsername],
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(
+                        controller: _ageController,
+                        label: 'Idade (opcional)',
+                        hint: 'Ex.: 35',
+                        icon: Icons.cake_outlined,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(3),
+                        ],
+                        validator: _controller.validateAge,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(
+                        controller: _cpfController,
+                        label: 'CPF (opcional)',
+                        hint: 'Somente números',
+                        icon: Icons.badge_outlined,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(11),
+                        ],
+                        validator: _controller.validateCpf,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildTextField(
+                        controller: _cepController,
+                        label: 'CEP (opcional)',
+                        hint: 'Somente números',
+                        icon: Icons.location_on_outlined,
+                        keyboardType: TextInputType.number,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(8),
+                        ],
+                        validator: _controller.validateCep,
                       ),
                       if (currentUser != null) ...[
                         const SizedBox(height: 8),
@@ -253,7 +302,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         label: 'Contato de emergência',
                         hint: 'Nome da pessoa de confiança',
                         icon: Icons.favorite_border,
-                        validator: _controller.validateName,
+                        validator: _controller.validateContactName,
                       ),
                       const SizedBox(height: 16),
                       DropdownButtonFormField<String>(
@@ -264,20 +313,24 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         ),
                         items: const [
                           DropdownMenuItem(
-                            value: 'Filha(o)',
-                            child: Text('Filha(o)'),
+                            value: 'Filho(a)',
+                            child: Text('Filho(a)'),
                           ),
                           DropdownMenuItem(
-                            value: 'Cônjuge',
-                            child: Text('Cônjuge'),
+                            value: 'Cônjuge / Companheiro(a)',
+                            child: Text('Cônjuge / Companheiro(a)'),
                           ),
                           DropdownMenuItem(
-                            value: 'Irmã(o)',
-                            child: Text('Irmã(o)'),
+                            value: 'Cuidador(a)',
+                            child: Text('Cuidador(a)'),
                           ),
                           DropdownMenuItem(
-                            value: 'Amiga(o)',
-                            child: Text('Amiga(o)'),
+                            value: 'Irmão(ã)',
+                            child: Text('Irmão(ã)'),
+                          ),
+                          DropdownMenuItem(
+                            value: 'Pai / Mãe',
+                            child: Text('Pai / Mãe'),
                           ),
                           DropdownMenuItem(
                             value: 'Outro',
@@ -301,6 +354,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                           FilteringTextInputFormatter.allow(
                             RegExp(r'[0-9+\s()-]'),
                           ),
+                          LengthLimitingTextInputFormatter(15),
                         ],
                         validator: _controller.validatePhone,
                       ),
