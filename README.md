@@ -2,7 +2,7 @@
 
 **Autores:** Maria Eduarda Correa, Rian Eduardo Pereira, Thayssa Maneo  
 **Padrão Internacional:** ISO/IEC/IEEE 29148:2018  
-**Versão:** 1.0.0 Web (`vitaleNext`)  
+**Versão:** 1.0.0 
 **Data:** 03/12/2026  
 
 ---
