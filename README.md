@@ -349,3 +349,33 @@ npm run start
 # Popular o catálogo inicial no Firestore
 npm run seed
 ```
+
+### 5.4 Deploy em servidor
+
+```bash
+# 1. Conexão com o servidor
+ssh <usuario>@<ip> -p <porta>
+
+# 2. Ver arquivos
+ls -la
+# Caso a pasta vitale/ não seja listada, é necessário baixá-la para o servidor
+
+# 3. Entrar na pasta
+cd vitale/
+
+# 4. Ativar o node
+# Verifique a versão do node atual do servidor, caso esteja abaixo da 26.5.0, ative um ambiente python para utilizar a versão correta
+source.nodeenv/bin/activate
+
+# 5. Entrar na pasta da versão correspondente do projeto
+cd vitaleNext
+# ou
+cd vitaleFlutter
+
+# 6. Executar em modo de desenvolvimento com "screen" antes para permanecer ativo caso o terminal seja fechado
+screen npm run dev
+
+# 7. Para finalizar a aplicação, em um novo terminal:
+ps ax
+kill -g <id do processo>
+```
