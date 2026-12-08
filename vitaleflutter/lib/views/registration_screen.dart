@@ -90,6 +90,27 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     }
   }
 
+  Future<void> _signOutToUseAnotherEmail() async {
+    setState(() => _isSubmitting = true);
+    try {
+      await _authController.signOut();
+      if (!mounted) {
+        return;
+      }
+      _showMessage(
+        'Sessão encerrada. Agora você pode criar uma conta com outro e-mail.',
+      );
+    } on FirebaseAuthException catch (error) {
+      if (mounted) {
+        _showMessage(authErrorMessage(error));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
@@ -97,6 +118,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final currentUser = _authController.currentUser;
+
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -168,6 +191,27 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         validator: _controller.validateEmail,
                         autofillHints: const [AutofillHints.newUsername],
                       ),
+                      if (currentUser != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          currentUser.email == null
+                              ? 'Há uma sessão ativa. Use o e-mail dessa conta para completar o cadastro.'
+                              : 'Sessão ativa como ${currentUser.email}. Use esse e-mail para completar o cadastro.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: _isSubmitting
+                                ? null
+                                : _signOutToUseAnotherEmail,
+                            icon: const Icon(Icons.logout),
+                            label: const Text(
+                              'Sair da conta atual para usar outro e-mail',
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       _buildTextField(
                         controller: _passwordController,
