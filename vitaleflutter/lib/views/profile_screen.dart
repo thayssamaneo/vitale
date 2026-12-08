@@ -32,6 +32,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isEditing = false;
   bool _isSavingProfile = false;
   bool _isSavingContacts = false;
+  bool _isNavigatingBack = false;
 
   String? get _uid => _authController.currentUser?.uid;
 
@@ -218,6 +219,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _goBack() async {
+    if (_isNavigatingBack) {
+      return;
+    }
+    setState(() => _isNavigatingBack = true);
+    final didPop = await Navigator.maybePop(context, _profile);
+    if (!didPop && mounted) {
+      setState(() => _isNavigatingBack = false);
+    }
+  }
+
   void _openEvaluation(TriageResult result) {
     Navigator.pushNamed(
       context,
@@ -239,11 +251,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Meu perfil'),
-        leading: IconButton(
-          tooltip: 'Voltar',
-          onPressed: () => Navigator.pop(context, _profile),
-          icon: const Icon(Icons.arrow_back),
-        ),
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                tooltip: 'Voltar',
+                onPressed: _isNavigatingBack ? null : _goBack,
+                icon: const Icon(Icons.arrow_back),
+              )
+            : null,
         actions: [
           IconButton(
             tooltip: 'Sair da conta',

@@ -35,6 +35,7 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
   bool _showBack = false;
   bool _isLoadingCatalog = true;
   bool _isSavingAssessment = false;
+  bool _isNavigatingBack = false;
 
   @override
   void initState() {
@@ -126,6 +127,17 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
     }
   }
 
+  Future<void> _goBack() async {
+    if (_isNavigatingBack) {
+      return;
+    }
+    setState(() => _isNavigatingBack = true);
+    final didPop = await Navigator.maybePop(context);
+    if (!didPop && mounted) {
+      setState(() => _isNavigatingBack = false);
+    }
+  }
+
   Future<void> _signOut() async {
     try {
       await _authController.signOut();
@@ -152,11 +164,14 @@ class _SymptomSelectionScreenState extends State<SymptomSelectionScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Triagem de sintomas'),
-        leading: IconButton(
-          tooltip: 'Voltar',
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                tooltip: 'Voltar',
+                onPressed: _isNavigatingBack ? null : _goBack,
+                icon: const Icon(Icons.arrow_back),
+              )
+            : null,
         actions: [
           IconButton(
             tooltip: 'Meu perfil e histórico',

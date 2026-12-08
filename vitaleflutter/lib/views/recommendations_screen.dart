@@ -31,6 +31,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   String? _catalogMessage;
   bool _isLoadingCatalog = true;
   bool _isOpeningDialer = false;
+  bool _isNavigatingBack = false;
 
   @override
   void initState() {
@@ -97,6 +98,17 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
     }
   }
 
+  Future<void> _goBack() async {
+    if (_isNavigatingBack) {
+      return;
+    }
+    setState(() => _isNavigatingBack = true);
+    final didPop = await Navigator.maybePop(context);
+    if (!didPop && mounted) {
+      setState(() => _isNavigatingBack = false);
+    }
+  }
+
   void _showDialerError() {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -106,9 +118,10 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   }
 
   void _startAgain() {
-    Navigator.pushReplacementNamed(
+    Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.symptoms,
+      (route) => false,
       arguments: _result.profile,
     );
   }
@@ -126,11 +139,14 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Orientações'),
-        leading: IconButton(
-          tooltip: 'Voltar',
-          onPressed: () => Navigator.pop(context),
-          icon: const Icon(Icons.arrow_back),
-        ),
+        automaticallyImplyLeading: false,
+        leading: Navigator.canPop(context)
+            ? IconButton(
+                tooltip: 'Voltar',
+                onPressed: _isNavigatingBack ? null : _goBack,
+                icon: const Icon(Icons.arrow_back),
+              )
+            : null,
         actions: [
           IconButton(
             tooltip: 'Meu perfil e histórico',
