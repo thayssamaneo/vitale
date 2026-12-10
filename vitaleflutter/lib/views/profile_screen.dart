@@ -76,6 +76,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
         name: _nameController.text,
         age: age,
         cep: _cepController.text,
+        email: _profile.email.isNotEmpty
+            ? _profile.email
+            : (_authController.currentUser?.email ?? ''),
+        emergencyContacts: _profile.emergencyContacts,
       );
       if (!mounted) {
         return;
@@ -93,6 +97,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showMessage('Dados pessoais atualizados.');
     } on FirebaseException catch (error) {
       _showMessage('Não foi possível salvar o perfil (${error.code}).');
+    } on StateError catch (error) {
+      _showMessage(error.message);
+    } on FormatException catch (error) {
+      _showMessage(error.message);
     } finally {
       if (mounted) {
         setState(() => _isSavingProfile = false);
@@ -187,7 +195,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     setState(() => _isSavingContacts = true);
     try {
-      await _profileRepository.saveEmergencyContacts(uid, normalizedContacts);
+      await _profileRepository.saveEmergencyContacts(
+        uid,
+        normalizedContacts,
+        fallbackName: _profile.name,
+        fallbackEmail: _profile.email.isNotEmpty
+            ? _profile.email
+            : (_authController.currentUser?.email ?? ''),
+      );
       if (!mounted) {
         return;
       }
@@ -197,6 +212,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _showMessage('Contatos de emergência atualizados.');
     } on FirebaseException catch (error) {
       _showMessage('Não foi possível salvar os contatos (${error.code}).');
+    } on StateError catch (error) {
+      _showMessage(error.message);
+    } on FormatException catch (error) {
+      _showMessage(error.message);
     } finally {
       if (mounted) {
         setState(() => _isSavingContacts = false);
@@ -249,7 +268,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope<PatientProfile>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          return;
+        }
+        Navigator.of(context).pop(_profile);
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: const Text('Meu perfil'),
         automaticallyImplyLeading: false,
@@ -290,6 +317,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const TutorialFooterButton(),
         ],
       ),
+      ),
     );
   }
 
@@ -312,7 +340,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 TextButton.icon(
                   onPressed: _isSavingProfile
                       ? null
-                      : () => setState(() => _isEditing = !_isEditing),
+                      : () => setState(() {
+                          if (_isEditing) {
+                            _nameController.text = _profile.name;
+                            _ageController.text =
+                                _profile.age?.toString() ?? '';
+                            _cepController.text = _profile.cep ?? '';
+                            _formKey.currentState?.reset();
+                          }
+                          _isEditing = !_isEditing;
+                        }),
                   icon: Icon(_isEditing ? Icons.close : Icons.edit_outlined),
                   label: Text(_isEditing ? 'Cancelar' : 'Editar'),
                 ),

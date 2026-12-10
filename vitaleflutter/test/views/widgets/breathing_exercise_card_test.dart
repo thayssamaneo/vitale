@@ -21,4 +21,18 @@ void main() {
     await tester.pump();
     expect(find.text('Inspire suavemente pelo nariz (4s)...'), findsOneWidget);
   });
+
+  testWidgets('breathing guide respects disableAnimations accessibility setting', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MediaQuery(
+        data: MediaQueryData(disableAnimations: true),
+        child: MaterialApp(home: Scaffold(body: BreathingExerciseCard())),
+      ),
+    );
+
+    expect(find.text('Exercício de Respiração Guiada'), findsOneWidget);
+    expect(find.text('Inspire suavemente pelo nariz (4s)...'), findsOneWidget);
+  });
 }

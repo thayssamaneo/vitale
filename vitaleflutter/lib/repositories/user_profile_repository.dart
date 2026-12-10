@@ -49,19 +49,41 @@ class UserProfileRepository {
     required String name,
     required int? age,
     required String cep,
+    String? email,
+    List<EmergencyContact>? emergencyContacts,
   }) async {
-    await _firestore.collection('users').doc(uid).update({
+    final document = _firestore.collection('users').doc(uid);
+    final trimmedCep = cep.trim();
+    final existing = await document.get();
+    if (!existing.exists) {
+      await document.set({
+        'nome': name.trim(),
+        'email': (email ?? '').trim(),
+        'idade': ?age,
+        if (trimmedCep.isNotEmpty) 'cep': trimmedCep,
+        'contatos_emergencia': (emergencyContacts ?? const <EmergencyContact>[])
+            .map((contact) => contact.toFirestore())
+            .toList(growable: false),
+        'data_cadastro': FieldValue.serverTimestamp(),
+        'ultima_atualizacao': FieldValue.serverTimestamp(),
+      });
+      return;
+    }
+
+    await document.update({
       'nome': name.trim(),
       'idade': age ?? FieldValue.delete(),
-      'cep': cep.trim(),
+      'cep': trimmedCep.isEmpty ? FieldValue.delete() : trimmedCep,
       'ultima_atualizacao': FieldValue.serverTimestamp(),
     });
   }
 
   Future<void> saveEmergencyContacts(
     String uid,
-    List<EmergencyContact> contacts,
-  ) async {
+    List<EmergencyContact> contacts, {
+    String? fallbackName,
+    String? fallbackEmail,
+  }) async {
     var primaryAssigned = false;
     final normalizedContacts = contacts.map((contact) {
       final isPrimary = !primaryAssigned && contact.isPrimary;
@@ -75,10 +97,24 @@ class UserProfileRepository {
       normalizedContacts[0] = normalizedContacts[0].copyWith(isPrimary: true);
     }
 
-    await _firestore.collection('users').doc(uid).update({
-      'contatos_emergencia': normalizedContacts
-          .map((contact) => contact.toFirestore())
-          .toList(growable: false),
+    final serializedContacts = normalizedContacts
+        .map((contact) => contact.toFirestore())
+        .toList(growable: false);
+    final document = _firestore.collection('users').doc(uid);
+    final existing = await document.get();
+    if (!existing.exists) {
+      await document.set({
+        'nome': (fallbackName ?? '').trim(),
+        'email': (fallbackEmail ?? '').trim(),
+        'contatos_emergencia': serializedContacts,
+        'data_cadastro': FieldValue.serverTimestamp(),
+        'ultima_atualizacao': FieldValue.serverTimestamp(),
+      });
+      return;
+    }
+
+    await document.update({
+      'contatos_emergencia': serializedContacts,
       'ultima_atualizacao': FieldValue.serverTimestamp(),
     });
   }

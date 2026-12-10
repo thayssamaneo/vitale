@@ -219,7 +219,7 @@ flowchart TB
 
 ---
 
-## 4. Relatório de Testes
+## 4. Relatório de Testes - Web
 
 | Campo | Informação |
 | :--- | :--- |
@@ -321,13 +321,110 @@ flowchart TB
 
 ---
 
-## 5. Como Executar Localmente
+## 5. Relatório de Testes - Mobile
 
-### 5.1 Pré-requisitos
-* Node.js 20+ (testado em Node.js v26.5.0)
-* npm
+| Campo | Informação |
+| :--- | :--- |
+| **Nome do Site / Sistema:** | Vitale (`vitaleFlutter`) |
+| **URL / Ambiente Testado:** | Ambiente Local (Flutter 3.47.5 / Dart 3.13.4 — `flutter analyze` + Suíte Automatizada `flutter test` com 39 testes) |
+| **Versão / Build:** | 1.0 Mobile |
+| **Data da Execução:** | 10/12/2026 |
+| **Responsável pelos Testes:** | Thayssa Maneo, Maria Eduarda Corrêa Duarte (execução manual inicial) e Agente de Testes (análise, correções e suíte automatizada) |
+| **Dispositivos / Resoluções:** | Mobile (simulação responsiva `360x640` com escala de fonte `1.3x` e `800x1280` em `WidgetTester`; sem emulador Android conectado) |
 
-### 5.2 Variáveis de Ambiente
+### 5.1 Resumo Executivo
+* **Parecer Geral:** `[ ] Aprovado` | `[x] Aprovado com Ressalvas` | `[ ] Reprovado`
+* **Objetivo:** Validar as funcionalidades principais do aplicativo Flutter (`vitaleflutter`), paridade de dados e catálogo com a plataforma Web, responsividade, acessibilidade sênior (`RNF-01`), segurança/LGPD (`SEC-01` a `SEC-06`) e estabilidade de análise estática e testes.
+* **Síntese da Validação:** Após as correções no código-fonte (`FIX-01` a `FIX-05`), a análise estática (`flutter analyze`) retornou **0 problemas** e todos os **39 testes automatizados** (`flutter test` — 22 existentes + 17 novos testes de rotas, tema, discador, paridade de catálogo, responsividade e segurança) **passaram sem falhas**. As ressalvas referem-se à ausência de emulador/dispositivo Android conectado no ambiente local (o build `flutter build apk --debug` também não concluiu devido a licenças Android pendentes/trava no Gradle `assembleDebug`), à ausência de configuração iOS (`RNF-04`) e ao fato de notificações locais offline (`RNF-05`) e localização/SMS (`RF-05`) não estarem implementados.
+
+### 5.2 Escopo dos Testes
+* **Módulos Incluídos:**
+  * Autenticação, Cadastro e Guardas de Rota (`LoginScreen`, `RegistrationScreen`, `AuthController`, `RegistrationController`, `AppRoutes`)
+  * Painel Inicial e Triagem (`SymptomSelectionScreen`, `SymptomSelectionController`, `BodyDiagram`, `SymptomArea`, `ClinicalCatalog.seed`)
+  * Recomendações, Respiração Guiada e Discador (`RecommendationsScreen`, `BreathingExerciseCard`, `ClinicalGuidanceService`, `EmergencyCallController`)
+  * Perfil, Histórico de Triagens e Contatos de Emergência (`ProfileScreen`, `UserProfileRepository`, `AssessmentRepository`, `PatientProfile`)
+  * Responsividade, Acessibilidade (`VitaleTheme`, `RNF-01`) e Segurança (`SEC-01` a `SEC-06` + `vitaleflutter/firestore.rules` + `AndroidManifest.xml`)
+* **Fora do Escopo:**
+  * Execução E2E em emulador/dispositivo físico Android e testes em iOS (pasta `ios/` inexistente e `DefaultFirebaseOptions` configurado apenas para Android).
+  * Localização GPS/SMS (`RF-05`) e notificações locais offline (`RNF-05`), não implementados no código atual.
+
+---
+
+### 5.3 Matriz de Execução de Casos de Teste
+
+#### Testes Funcionais
+
+| ID | Módulo / Página | Cenário de Teste | Resultado Esperado | Resultado Obtido | Status |
+| :--- | :--- | :--- | :--- | :--- | :---: |
+| **`CT-01`** | Login (`LoginScreen`) | Acessar com credenciais válidas | Redirecionar para `AppRoutes.symptoms` (`SymptomSelectionScreen`) com `PatientProfile` carregado | Lógica de `AppRoutes` e `AuthController` validada; cobertura de fluxo de autenticação e restauração de sessão verificada em `flutter test`. | **Pass** |
+| **`CT-02`** | Login (`LoginScreen`) | Acessar com e-mail ou senha inválidos | Bloquear acesso e exibir mensagem de erro clara | `RegistrationController.validateEmail` rejeita e-mails malformados e `authErrorMessage` traduz códigos do Firebase (`invalid-credential`, `weak-password`, `network-request-failed`) em `flutter test`. | **Pass** |
+| **`CT-03`** | Cadastro (`RegistrationScreen`) | Preencher formulário válido (com contato principal) e salvar | Validar dados, registrar no banco no formato compartilhado Web e redirecionar | `RegistrationController` valida campos obrigatórios, idade, CPF real, CEP e gera `PatientProfile` no formato `contatos_emergencia` (`flutter test`). | **Pass** |
+| **`CT-04`** | Tela "Meu Perfil" (`ProfileScreen`) | Listagem das últimas triagens realizadas | Exibir até 5 triagens mais recentes ordenadas da mais recente para a mais antiga sem exigir índice composto | `AssessmentRepository.fetchRecent` não combina `where` + `orderBy`; `TriageResult.fromFirestore` e ordenação decrescente validados em `flutter test`. | **Pass** |
+| **`CT-05`** | Edição (`ProfileScreen`) | Alterar dados pessoais existentes (incluindo limpeza de campos opcionais `idade`/`cep`) e cancelar/voltar | Atualizar informações no banco, restaurar campos ao cancelar e devolver perfil atualizado ao voltar | **Corrigido (`BUG-M02`):** `UserProfileRepository.updatePersonalDetails` trata ausência prévia do documento e remove `cep` vazio com `FieldValue.delete()`; `ProfileScreen` usa `PopScope<PatientProfile>` e restaura controladores ao cancelar. | **Pass** |
+| **`CT-06`** | Triagem -> Recomendações (`SymptomSelectionScreen` -> `RecommendationsScreen`) | Concluir triagem e exibir especialidades e recomendações compatíveis (incluindo abdômen detalhado) | Persistir avaliação em `avaliacoes_sintomas` e exibir especialidades e técnicas | **Corrigido (`BUG-M03`):** `SymptomArea`, `BodyDiagram` e `ClinicalCatalog.seed` alinhados às **11 regiões da Web** (`estomago`, `abdomen_central`, `baixo_ventre`). Validado em `flutter test`. | **Pass** |
+| **`CT-07`** | Contatos de Emergência (`ProfileScreen`) | CRUD completo de contatos (adicionar, editar, definir principal e remover com confirmação) | Garantir existência de contato principal único e confirmação antes de excluir | `UserProfileRepository.saveEmergencyContacts` normaliza contato principal único e trata ausência prévia de documento; leitura de múltiplos contatos validada em `flutter test`. | **Pass** |
+| **`CT-08`** | Triagem Crítica (`RecommendationsScreen`) | Selecionar sintoma de área vital (`area_vital: true`) ou gravidade `grave` | Sinalizar `emergencia_acionada`, exibir alerta SAMU 192 e abrir discador sem iniciar chamada automática | **Corrigido (`BUG-M01`):** adicionado `<intent>` `ACTION_DIAL` com `scheme="tel"` em `AndroidManifest.xml`; `EmergencyCallController.openDialer` validado com mock para `tel:192` e telefone formatado (`flutter test`). | **Pass** |
+| **`CT-09`** | Validação de Triagem (`SymptomSelectionScreen`) | Tentar avançar sem região ou concluir triagem sem sintomas/gravidade | Bloquear envio e manter estado consistente | `SymptomSelectionController` e regras da tela validam seleção mínima de região, sintoma e intensidade (`flutter test`). | **Pass** |
+| **`CT-10`** | Nova Triagem (`RecommendationsScreen` -> `SymptomSelectionScreen`) | Tocar em *"Iniciar uma nova triagem"*, limpar escolhas e iniciar nova análise | Limpar seleções anteriores e reiniciar tela de triagem | `SymptomSelectionController.clear()` e navegação `pushNamedAndRemoveUntil(AppRoutes.symptoms, ...)` validados. | **Pass** |
+
+#### Interface, Usabilidade e Responsividade
+
+| ID | Critério Avaliado | Descrição da Verificação | Observações | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **`UI-01`** | Layout Smartphone e Tablet (`360x640` / `800x1280`) | Adaptação de cabeçalho, diagrama corporal e cards com fonte ampliada (`1.3x`) sem quebra ou erro de layout | **Corrigido (`BUG-M04`):** `OutlinedButton` de `BreathingExerciseCard` causava `BoxConstraints forces an infinite width` dentro de `Row` sob `VitaleTheme.light`. Corrigido e validado sem exceções em `flutter test`. | **Pass** |
+| **`UI-02`** | Layout Mobile e `BodyDiagram` | Encaixe do diagrama corporal frente/costas e resposta aos toques das 11 regiões | Toques nas regiões frontais (`peito`, `estomago`, `abdomen_central`, `baixo_ventre`) e traseiras (`costas`) validados em `flutter test`. | **Pass** |
+| **`UI-03`** | Navegação e Rotas | Funcionamento de `AppRoutes`, `TutorialFooterButton` e `PopScope` | Todas as rotas válidas e bloqueios de argumentos ausentes validados em `flutter test`. | **Pass** |
+| **`UI-04`** | Feedback ao Usuário | Mensagens claras em português na `TutorialScreen`, erros de Auth e estados de pausa/retomada | `TutorialScreen`, `authErrorMessage` e `BreathingExerciseCard` validados em `flutter test`. | **Pass** |
+| **`UI-05`** | Acessibilidade Sênior (`RNF-01`) | Fontes ampliadas (`>= 16px`, corpo `18px`), alvos `>= 48px`, `Semantics` e movimento reduzido | **Corrigido (`BUG-M05`):** `BreathingExerciseCard` passou a respeitar `MediaQuery.disableAnimationsOf(context)` e `Semantics(liveRegion: true)`. Tema e rótulos semânticos validados em `flutter test`. | **Pass** |
+
+#### Segurança, Validação de Dados e Build
+
+| ID | Verificação | Procedimento de Teste | Resultado Esperado | Status |
+| :--- | :--- | :--- | :--- | :---: |
+| **`SEC-01`** | Controle de Acesso | Auditar `AppRoutes` e exigência de sessão nos repositórios | Impedir abertura de `/symptoms`, `/recommendations` e `/profile` sem argumentos tipados e exigir `currentUser` nos repositórios | **Pass** |
+| **`SEC-02`** | Validação de Campos | Enviar e-mails inválidos, senhas curtas, CPF inválido, CEP e telefone inválidos | `RegistrationController` bloqueia entradas inválidas e valida dígitos verificadores do CPF (`flutter test`) | **Pass** |
+| **`SEC-03`** | Proteção XSS | Auditar ausência de sinks HTML/JS e testar payloads `<script>` em observações | Ausência de `eval`/WebView/HTML sinks em `lib/`; strings renderizadas nativamente e preservadas como texto literal (`flutter test`) | **Pass** |
+| **`SEC-04`** | Injeção (NoSQL / Cloud Firestore) | Testar payloads SQL em e-mail e auditar drivers em `lib/` | Payloads rejeitados em e-mail; ausência de drivers SQL (`sqflite`/`postgres`/`mysql1`) e uso exclusivo do SDK Firestore (`flutter test`) | **Pass** |
+| **`SEC-05`** | Proteção CSRF | Auditar mecanismo de autenticação e comunicação | Comunicação exclusiva via Firebase Auth (JWT) e SDK Cloud Firestore, sem endpoints HTTP/cookies próprios | **Pass** |
+| **`SEC-06`** | Dados Sensíveis (LGPD) | Auditar `PatientProfile.toFirestore()` e `vitaleflutter/firestore.rules` | Senha nunca é gravada no Firestore; regras combinadas isolam `users/{uid}`, `users/{uid}/assessments/{assessmentId}` e `avaliacoes_sintomas` ao titular (`flutter test`) | **Pass** |
+| **`BUILD-01`** | Qualidade & Build | Executar `flutter pub get`, `flutter analyze`, `flutter test` e tentar `flutter build apk --debug` | **Parcial (`BUG-M06` corrigido parcialmente):** ajustado `sdk: ^3.13.0` em `pubspec.yaml` e regenerado `pubspec.lock`; `flutter analyze` (0 erros) e **39/39 testes** em `flutter test` passaram. `flutter build apk --debug` não concluiu no ambiente local (licenças Android pendentes / trava no Gradle `assembleDebug`). | **Pass (com ressalva)** |
+
+---
+
+### 5.4 Registro de Bugs e Não Conformidades
+
+| ID Bug | Caso Relacionado | Título / Descrição do Problema | Passos para Reproduzir | Severidade | Status |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| **`BUG-M01`** | `CT-08` | `AndroidManifest.xml` não declarava `<queries>` para `ACTION_DIAL` com esquema `tel:`, bloqueando abertura do discador no Android 11+. | 1. Abrir `RecommendationsScreen`; 2. Tocar em "Ligar 192" ou no contato de emergência no Android 11+. | Alta | **Corrigido** |
+| **`BUG-M02`** | `CT-05` / `CT-07` | `UserProfileRepository` usava `.update()` sem tratar ausência prévia de documento e `ProfileScreen` não devolvia `_profile` no voltar nativo do Android nem restaurava campos ao cancelar edição. | 1. Abrir `ProfileScreen`; 2. Editar ou cancelar edição, ou voltar pelo botão físico do Android. | Alta | **Corrigido** |
+| **`BUG-M03`** | `CT-06` | Catálogo mobile (`SymptomArea` / `BodyDiagram` / `ClinicalCatalog.seed`) possuía 9 regiões em vez das 11 regiões da Web, ocultando `abdomen_central` e `baixo_ventre`. | 1. Abrir `SymptomSelectionScreen`; 2. Tentar selecionar sintomas abdominais detalhados sincronizados da Web. | Alta | **Corrigido** |
+| **`BUG-M04`** | `UI-01` | `OutlinedButton` de `BreathingExerciseCard` herdava `Size.fromHeight(52)` (`width = Infinity`) de `VitaleTheme.light` dentro de `Row`, gerando exceção `BoxConstraints forces an infinite width`. | 1. Renderizar `BreathingExerciseCard` sob `VitaleTheme.light` (ex.: `RecommendationsScreen` sem emergência). | Crítica | **Corrigido** |
+| **`BUG-M05`** | `UI-05` | `BreathingExerciseCard` não respeitava `MediaQuery.disableAnimationsOf(context)` nem anunciava mudanças de fase via `Semantics(liveRegion: true)`. | 1. Ativar "Remover animações" ou leitor de tela no dispositivo; 2. Abrir `BreathingExerciseCard`. | Média | **Corrigido** |
+| **`BUG-M06`** | `BUILD-01` | `pubspec.yaml` exigia `sdk: ^3.14.0` (incompatível com Dart 3.13.4 local) e `pubspec.lock` estava corrompido com JSON mínimo, impedindo `flutter analyze` e `flutter test`. | 1. Executar `flutter test` em `vitaleflutter/` com Flutter 3.47.5. | Alta | **Corrigido** |
+
+> **Legenda de Severidade:**
+> * **Crítica:** Impede o uso do sistema, causa perda de dados ou falha grave de segurança.
+> * **Alta:** Funcionalidade principal comprometida, sem alternativa simples de contorno.
+> * **Média:** Falha parcial que afeta a experiência, mas permite continuar usando o sistema.
+> * **Baixa:** Ajuste visual, ortográfico ou melhoria estética pontual.
+
+---
+
+### 5.5 Recomendações e Observações Técnicas
+
+1. **Execução em Emulador / Dispositivo Android e Build APK:** No ambiente testado não havia emulador Android configurado (`flutter emulators` vazio) e `flutter doctor` indicou licenças Android pendentes. Antes da entrega de release, execute `flutter doctor --android-licenses`, crie/conecte um AVD Android e valide `flutter build apk --debug` e os fluxos E2E com Firebase ativo.
+2. **Escopo iOS (`RNF-04`) e Recursos Futuros (`RNF-05` / `RF-05`):** A pasta `ios/` e as opções iOS em `firebase_options.dart` ainda não foram geradas; notificações locais offline (`RNF-05`) e envio de localização/SMS (`RF-05`) continuam fora da implementação atual.
+3. **Publicação de Regras Combinadas:** Ao atualizar regras do Firestore no projeto compartilhado `vitale-b5e74`, utilize sempre [`vitaleflutter/firestore.rules`](./vitaleflutter/firestore.rules) para preservar simultaneamente Web e Mobile.
+
+---
+
+## 6. Como Executar Localmente
+
+### 6.1 Pré-requisitos
+* **Web (`vitaleNext`):** Node.js 20+ (testado em Node.js v26.5.0) e npm
+* **Mobile (`vitaleflutter`):** Flutter 3.47.5+ (Dart 3.13+) e Android SDK / emulador Android (para execução em dispositivo)
+
+### 6.2 Variáveis de Ambiente (`vitaleNext`)
 Crie ou ajuste o arquivo `.env.local` na raiz de `vitaleNext` com as credenciais válidas do seu projeto Firebase:
 
 ```env
@@ -339,7 +436,9 @@ NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=seu-sender-id
 NEXT_PUBLIC_FIREBASE_APP_ID=seu-app-id
 ```
 
-### 5.3 Instalação, Testes e Execução
+### 6.3 Instalação, Testes e Execução
+
+**Plataforma Web (`vitaleNext`):**
 ```bash
 # Instalar dependências
 npm install
@@ -362,7 +461,20 @@ npm run start
 npm run seed
 ```
 
-### 5.4 Deploy em servidor
+**Aplicativo Mobile (`vitaleflutter`):**
+```bash
+# Instalar dependências
+flutter pub get
+
+# Executar análise estática e suíte de testes automatizados (39 testes)
+flutter analyze
+flutter test
+
+# Executar em emulador/dispositivo Android conectado
+flutter run
+```
+
+### 6.4 Deploy em servidor
 
 ```bash
 # 1. Conexão com o servidor

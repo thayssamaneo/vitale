@@ -769,7 +769,9 @@ class _BreathingExerciseCardState extends State<BreathingExerciseCard> {
                     begin: _isInhaling ? 0.25 : 1,
                     end: _isInhaling ? 1 : 0.25,
                   ),
-                  duration: const Duration(seconds: 4),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(seconds: 4),
                   builder: (context, value, _) => LinearProgressIndicator(
                     value: _isActive ? value : 0,
                     minHeight: 8,
@@ -779,16 +781,19 @@ class _BreathingExerciseCardState extends State<BreathingExerciseCard> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  !_isActive
-                      ? 'Exercício pausado. Toque abaixo para retomar.'
-                      : _isInhaling
-                      ? 'Inspire suavemente pelo nariz (4s)...'
-                      : 'Solte devagar pela boca relaxando (4s)...',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFF087F73),
-                    fontWeight: FontWeight.w800,
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    !_isActive
+                        ? 'Exercício pausado. Toque abaixo para retomar.'
+                        : _isInhaling
+                        ? 'Inspire suavemente pelo nariz (4s)...'
+                        : 'Solte devagar pela boca relaxando (4s)...',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF087F73),
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ],
@@ -805,6 +810,9 @@ class _BreathingExerciseCardState extends State<BreathingExerciseCard> {
               ),
               OutlinedButton(
                 onPressed: _toggle,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(48, 52),
+                ),
                 child: Text(_isActive ? 'Pausar guia' : 'Continuar guia'),
               ),
             ],

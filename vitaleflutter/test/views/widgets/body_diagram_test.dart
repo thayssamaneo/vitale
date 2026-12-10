@@ -61,4 +61,44 @@ void main() {
 
     expect(tappedArea?.id, 'costas');
   });
+
+  testWidgets('tapping abdominal regions selects estomago, abdomen_central and baixo_ventre', (
+    tester,
+  ) async {
+    final tappedIds = <String>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 300,
+              child: BodyDiagram(
+                showBack: false,
+                selectedAreas: const {},
+                onAreaTap: (area) => tappedIds.add(area.id),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final diagramRect = tester.getRect(find.byType(BodyDiagram));
+    await tester.tapAt(
+      diagramRect.topLeft +
+          Offset(diagramRect.width * 0.5, diagramRect.height * 0.43),
+    );
+    await tester.tapAt(
+      diagramRect.topLeft +
+          Offset(diagramRect.width * 0.5, diagramRect.height * 0.50),
+    );
+    await tester.tapAt(
+      diagramRect.topLeft +
+          Offset(diagramRect.width * 0.5, diagramRect.height * 0.57),
+    );
+
+    expect(tappedIds, ['estomago', 'abdomen_central', 'baixo_ventre']);
+    expect(find.bySemanticsLabel('Sinalizar Barriga e Umbigo'), findsOneWidget);
+  });
 }

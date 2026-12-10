@@ -244,9 +244,54 @@ class ClinicalCatalog {
       ClinicalSymptom(
         id: 'sin_nausea_colica',
         specialtyId: 'esp_gastro',
-        name: 'Enjoo ou dor na barriga',
-        description: 'Vontade de vomitar, cólica abdominal ou estufamento.',
+        name: 'Enjoo ou peso na boca do estômago',
+        description:
+            'Vontade de vomitar ou sensação de estômago cheio e dolorido.',
         regionId: 'estomago',
+        isVital: false,
+      ),
+      ClinicalSymptom(
+        id: 'sin_colica_intestinal',
+        specialtyId: 'esp_gastro',
+        name: 'Cólica ou dor em volta do umbigo',
+        description:
+            'Dor em ondas no centro da barriga ou desconforto intestinal.',
+        regionId: 'abdomen_central',
+        isVital: false,
+      ),
+      ClinicalSymptom(
+        id: 'sin_gases_estufamento',
+        specialtyId: 'esp_gastro',
+        name: 'Barriga estufada ou excesso de gases',
+        description:
+            'Sensação de barriga inchada, presa ou com pontadas por gases.',
+        regionId: 'abdomen_central',
+        isVital: false,
+      ),
+      ClinicalSymptom(
+        id: 'sin_dor_abdominal_intensa',
+        specialtyId: 'esp_gastro',
+        name: 'Dor forte e repentina no abdômen',
+        description:
+            'Dor intensa e contínua na barriga que piora ao tocar ou ao se mexer.',
+        regionId: 'abdomen_central',
+        isVital: true,
+      ),
+      ClinicalSymptom(
+        id: 'sin_dor_baixo_ventre',
+        specialtyId: 'esp_clinico_geral',
+        name: 'Dor ou pressão no pé da barriga',
+        description: 'Sensação de peso ou incômodo abaixo do umbigo.',
+        regionId: 'baixo_ventre',
+        isVital: false,
+      ),
+      ClinicalSymptom(
+        id: 'sin_ardencia_urinar',
+        specialtyId: 'esp_clinico_geral',
+        name: 'Ardência ou dor ao urinar',
+        description:
+            'Desconforto no pé da barriga com ardência ou vontade frequente de urinar.',
+        regionId: 'baixo_ventre',
         isVital: false,
       ),
       ClinicalSymptom(
@@ -381,6 +426,46 @@ class ClinicalCatalog {
         severity: 'moderada',
         title: 'Hidratação fracionada e repouso abdominal',
         description: 'Tome goles pequenos de água aos poucos, sem pressa, e evite alimentos gordurosos ou muito condimentados hoje.',
+        type: 'hidratacao',
+      ),
+      ClinicalRecommendation(
+        id: 'rec_colica_intestinal_leve',
+        symptomId: 'sin_colica_intestinal',
+        severity: 'leve',
+        title: 'Compressa morna na barriga e líquidos leves',
+        description: 'Aplique uma compressa morna sobre a região abdominal por 15 minutos e prefira alimentos leves e cozidos.',
+        type: 'repouso',
+      ),
+      ClinicalRecommendation(
+        id: 'rec_gases_leve',
+        symptomId: 'sin_gases_estufamento',
+        severity: 'leve',
+        title: 'Caminhada leve dentro de casa ou chá morno',
+        description: 'Movimentar-se devagar por alguns minutos ou tomar um chá suave ajuda a aliviar a pressão dos gases.',
+        type: 'hidratacao',
+      ),
+      ClinicalRecommendation(
+        id: 'rec_abdomen_intensa_grave',
+        symptomId: 'sin_dor_abdominal_intensa',
+        severity: 'grave',
+        title: 'Não tome remédios por conta própria e procure atendimento',
+        description: 'Dor abdominal intensa e súbita exige avaliação médica rápida. Evite comer até avaliação e avise seu contato de apoio.',
+        type: 'urgencia',
+      ),
+      ClinicalRecommendation(
+        id: 'rec_baixo_ventre_leve',
+        symptomId: 'sin_dor_baixo_ventre',
+        severity: 'leve',
+        title: 'Repouso confortável e observação dos sinais',
+        description: 'Sente-se ou deite-se com os joelhos levemente dobrados para relaxar o abdômen e observe se surge febre ou dor ao urinar.',
+        type: 'observacao',
+      ),
+      ClinicalRecommendation(
+        id: 'rec_ardencia_urinar_mod',
+        symptomId: 'sin_ardencia_urinar',
+        severity: 'moderada',
+        title: 'Beba água com frequência e agende avaliação médica',
+        description: 'Não segure a urina e aumente a ingestão de água ao longo do dia enquanto busca orientação com o Clínico Geral.',
         type: 'hidratacao',
       ),
       ClinicalRecommendation(

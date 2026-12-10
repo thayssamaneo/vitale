@@ -46,9 +46,23 @@ class SymptomArea {
     ),
     SymptomArea(
       id: 'estomago',
-      name: 'Estômago e Barriga',
-      description: 'Azia, cólicas, náusea, inchaço abdominal',
+      name: 'Estômago (Parte Alta)',
+      description: 'Azia, queimação na boca do estômago, refluxo e enjoo',
       icon: Icons.restaurant_outlined,
+      side: 'frente',
+    ),
+    SymptomArea(
+      id: 'abdomen_central',
+      name: 'Barriga e Umbigo',
+      description: 'Cólicas intestinais, gases, dor em volta do umbigo e estufamento',
+      icon: Icons.grain_outlined,
+      side: 'frente',
+    ),
+    SymptomArea(
+      id: 'baixo_ventre',
+      name: 'Baixo Ventre (Pé da Barriga)',
+      description: 'Dor ou pressão abaixo do umbigo e desconforto ao urinar',
+      icon: Icons.south_outlined,
       side: 'frente',
     ),
     SymptomArea(
