@@ -3,8 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
-import { VitaleLogo } from '@/components/VitaleLogo';
+import { useAuth } from '@/controllers/AuthController';
+import { VitaleLogo } from '@/views/components/VitaleLogo';
 
 interface VitaleHeaderProps {
   variant?: 'public' | 'authenticated';

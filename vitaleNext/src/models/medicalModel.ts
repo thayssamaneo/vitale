@@ -11,13 +11,13 @@ import {
   Timestamp,
   where,
 } from 'firebase/firestore';
-import { getFirebaseDb } from '@/lib/firebase';
+import { getFirebaseDb } from '@/models/firebase';
 import {
   ESPECIALIDADES_SEED,
   RECOMENDACOES_SEED,
   RECOMENDACAO_PADRAO_POSTURA,
   SINTOMAS_SEED,
-} from '@/lib/seedData';
+} from '@/models/catalogData';
 import type {
   AvaliacaoSintomas,
   Especialidade,
@@ -25,7 +25,7 @@ import type {
   Recomendacao,
   Sintoma,
   SintomaSelecionadoResumo,
-} from '@/types/vitale';
+} from '@/models/entities';
 
 // Converte Timestamp do Firestore, objeto serializado ou string para ISO string legível
 export function normalizeTimestamp(value: unknown): string {

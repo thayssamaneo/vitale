@@ -1,4 +1,4 @@
-import type { Especialidade, Recomendacao, RegiaoCorporalId, Sintoma } from '@/types/vitale';
+import type { Especialidade, Recomendacao, RegiaoCorporalId, Sintoma } from '@/models/entities';
 
 // Metadados visuais das regiões corporais extraídos do protótipo Stitch (Tela de Sintomas)
 export interface RegiaoCorporalInfo {
@@ -35,8 +35,20 @@ export const REGIOES_CORPORAIS: RegiaoCorporalInfo[] = [
   },
   {
     id: 'estomago',
-    titulo: 'Estômago e Barriga',
-    resumo: 'Azia, cólicas, náusea, inchaço abdominal',
+    titulo: 'Estômago (Parte Alta)',
+    resumo: 'Azia, queimação na boca do estômago, refluxo e enjoo',
+    lado: 'frente',
+  },
+  {
+    id: 'abdomen_central',
+    titulo: 'Barriga e Umbigo (Centro do Abdômen)',
+    resumo: 'Cólicas intestinais, gases, dor em volta do umbigo e estufamento',
+    lado: 'frente',
+  },
+  {
+    id: 'baixo_ventre',
+    titulo: 'Baixo Ventre (Pé da Barriga)',
+    resumo: 'Dor ou pressão abaixo do umbigo e desconforto ao urinar',
     lado: 'frente',
   },
   {
@@ -187,7 +199,7 @@ export const SINTOMAS_SEED: Sintoma[] = [
     regiao_corporal: 'peito',
     area_vital: false,
   },
-  // Estômago e Barriga
+  // Estômago (Parte Alta)
   {
     id: 'sin_azia_queimacao',
     especialidade_id: 'esp_gastro',
@@ -199,9 +211,51 @@ export const SINTOMAS_SEED: Sintoma[] = [
   {
     id: 'sin_nausea_colica',
     especialidade_id: 'esp_gastro',
-    nome: 'Enjoo ou dor na barriga',
-    descricao: 'Vontade de vomitar, cólica abdominal ou estufamento.',
+    nome: 'Enjoo ou peso na boca do estômago',
+    descricao: 'Vontade de vomitar ou sensação de estômago cheio e dolorido.',
     regiao_corporal: 'estomago',
+    area_vital: false,
+  },
+  // Barriga e Umbigo (Centro do Abdômen)
+  {
+    id: 'sin_colica_intestinal',
+    especialidade_id: 'esp_gastro',
+    nome: 'Cólica ou dor em volta do umbigo',
+    descricao: 'Dor em ondas no centro da barriga ou desconforto intestinal.',
+    regiao_corporal: 'abdomen_central',
+    area_vital: false,
+  },
+  {
+    id: 'sin_gases_estufamento',
+    especialidade_id: 'esp_gastro',
+    nome: 'Barriga estufada ou excesso de gases',
+    descricao: 'Sensação de barriga inchada, presa ou com pontadas por gases.',
+    regiao_corporal: 'abdomen_central',
+    area_vital: false,
+  },
+  {
+    id: 'sin_dor_abdominal_intensa',
+    especialidade_id: 'esp_gastro',
+    nome: 'Dor forte e repentina no abdômen',
+    descricao: 'Dor intensa e contínua na barriga que piora ao tocar ou ao se mexer.',
+    regiao_corporal: 'abdomen_central',
+    area_vital: true,
+  },
+  // Baixo Ventre (Pé da Barriga)
+  {
+    id: 'sin_dor_baixo_ventre',
+    especialidade_id: 'esp_clinico_geral',
+    nome: 'Dor ou pressão no pé da barriga',
+    descricao: 'Sensação de peso ou incômodo abaixo do umbigo.',
+    regiao_corporal: 'baixo_ventre',
+    area_vital: false,
+  },
+  {
+    id: 'sin_ardencia_urinar',
+    especialidade_id: 'esp_clinico_geral',
+    nome: 'Ardência ou dor ao urinar',
+    descricao: 'Desconforto no pé da barriga com ardência ou vontade frequente de urinar.',
+    regiao_corporal: 'baixo_ventre',
     area_vital: false,
   },
   // Costas e Lombar
@@ -338,6 +392,46 @@ export const RECOMENDACOES_SEED: Recomendacao[] = [
     gravidade_alvo: 'moderada',
     titulo: 'Hidratação fracionada e repouso abdominal',
     descricao: 'Tome goles pequenos de água aos poucos, sem pressa, e evite alimentos gordurosos ou muito condimentados hoje.',
+    tipo: 'hidratacao',
+  },
+  {
+    id: 'rec_colica_intestinal_leve',
+    sintoma_id: 'sin_colica_intestinal',
+    gravidade_alvo: 'leve',
+    titulo: 'Compressa morna na barriga e líquidos leves',
+    descricao: 'Aplique uma compressa morna sobre a região abdominal por 15 minutos e prefira alimentos leves e cozidos.',
+    tipo: 'repouso',
+  },
+  {
+    id: 'rec_gases_leve',
+    sintoma_id: 'sin_gases_estufamento',
+    gravidade_alvo: 'leve',
+    titulo: 'Caminhada leve dentro de casa ou chá morno',
+    descricao: 'Movimentar-se devagar por alguns minutos ou tomar um chá suave ajuda a aliviar a pressão dos gases.',
+    tipo: 'hidratacao',
+  },
+  {
+    id: 'rec_abdomen_intensa_grave',
+    sintoma_id: 'sin_dor_abdominal_intensa',
+    gravidade_alvo: 'grave',
+    titulo: 'Não tome remédios por conta própria e procure atendimento',
+    descricao: 'Dor abdominal intensa e súbita exige avaliação médica rápida. Evite comer até avaliação e avise seu contato de apoio.',
+    tipo: 'urgencia',
+  },
+  {
+    id: 'rec_baixo_ventre_leve',
+    sintoma_id: 'sin_dor_baixo_ventre',
+    gravidade_alvo: 'leve',
+    titulo: 'Repouso confortável e observação dos sinais',
+    descricao: 'Sente-se ou deite-se com os joelhos levemente dobrados para relaxar o abdômen e observe se surge febre ou dor ao urinar.',
+    tipo: 'observacao',
+  },
+  {
+    id: 'rec_ardencia_urinar_mod',
+    sintoma_id: 'sin_ardencia_urinar',
+    gravidade_alvo: 'moderada',
+    titulo: 'Beba água com frequência e agende avaliação médica',
+    descricao: 'Não segure a urina e aumente a ingestão de água ao longo do dia enquanto busca orientação com o Clínico Geral.',
     tipo: 'hidratacao',
   },
   {

@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/contexts/AuthContext';
+import { useAuth } from '@/controllers/AuthController';
 
 // Redirecionamento inicial inteligente: usuários autenticados vão para /sintomas; demais para /login
 export default function HomePage() {

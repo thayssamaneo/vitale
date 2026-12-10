@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { RegiaoCorporalId } from '@/types/vitale';
+import type { RegiaoCorporalId } from '@/models/entities';
 
 // Ícones anatômicos em SVG extraídos do protótipo Stitch (Tela Sintomas Versão 2)
 export function RegiaoIcon({ regiao }: { regiao: RegiaoCorporalId }) {
@@ -46,6 +46,23 @@ export function RegiaoIcon({ regiao }: { regiao: RegiaoCorporalId }) {
         <svg className="w-8 h-8" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 32 32" aria-hidden="true">
           <path d="M16 5V10C16 10 13 10 11 12C9 14 8 18 8 20C8 25 13 27 18 27C23 27 25 23 25 19C25 14 22 13 20 13" />
           <path d="M13 18C15 20 18 20 20 18" />
+        </svg>
+      );
+    case 'abdomen_central':
+      return (
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="6" y="7" width="20" height="18" rx="7" />
+          <circle cx="16" cy="16" r="1.5" fill="currentColor" />
+          <path d="M10 12C12 11 20 11 22 12" />
+          <path d="M10 20C12 21 20 21 22 20" />
+        </svg>
+      );
+    case 'baixo_ventre':
+      return (
+        <svg className="w-8 h-8" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 9C7 19 11 25 16 26C21 25 25 19 25 9" />
+          <path d="M9 14H23" />
+          <path d="M12 19C14 21 18 21 20 19" />
         </svg>
       );
     case 'costas':
@@ -121,18 +138,33 @@ export function AnatomicalMap({
     {
       id: modoVisao === 'frente' ? 'peito' : 'costas',
       label: modoVisao === 'frente' ? 'Peito e Pulmão' : 'Costas e Lombar',
-      positionClass: 'left-[50%] top-[26%] -translate-x-1/2 -translate-y-1/2',
+      positionClass:
+        modoVisao === 'frente'
+          ? 'left-[50%] top-[25%] -translate-x-1/2 -translate-y-1/2'
+          : 'left-[50%] top-[26%] -translate-x-1/2 -translate-y-1/2',
       labelSide: 'right',
     },
     ...(modoVisao === 'frente'
       ? [
-        {
-          id: 'estomago' as RegiaoCorporalId,
-          label: 'Estômago',
-          positionClass: 'left-[50%] top-[38%] -translate-x-1/2 -translate-y-1/2',
-          labelSide: 'right' as const,
-        },
-      ]
+          {
+            id: 'estomago' as RegiaoCorporalId,
+            label: 'Estômago (Parte Alta)',
+            positionClass: 'left-[50%] top-[35%] -translate-x-1/2 -translate-y-1/2',
+            labelSide: 'right' as const,
+          },
+          {
+            id: 'abdomen_central' as RegiaoCorporalId,
+            label: 'Barriga e Umbigo',
+            positionClass: 'left-[50%] top-[44%] -translate-x-1/2 -translate-y-1/2',
+            labelSide: 'left' as const,
+          },
+          {
+            id: 'baixo_ventre' as RegiaoCorporalId,
+            label: 'Baixo Ventre (Pé da Barriga)',
+            positionClass: 'left-[50%] top-[53%] -translate-x-1/2 -translate-y-1/2',
+            labelSide: 'right' as const,
+          },
+        ]
       : []),
     {
       id: 'bracos',

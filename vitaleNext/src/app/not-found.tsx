@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { VitaleFooter } from '@/components/VitaleFooter';
-import { VitaleHeader } from '@/components/VitaleHeader';
+import { VitaleFooter } from '@/views/components/VitaleFooter';
+import { VitaleHeader } from '@/views/components/VitaleHeader';
 
 export const metadata: Metadata = {
   title: 'Página não encontrada',

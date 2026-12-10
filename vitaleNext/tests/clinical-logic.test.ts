@@ -7,23 +7,24 @@ import {
   resolveEspecialidadesIndicadas,
   resolveRecomendacoesFiltradas,
   sortAndLimitEvaluations,
-} from '../src/lib/medicalService';
+} from '../src/models/medicalModel';
 import {
   ESPECIALIDADES_SEED,
   RECOMENDACOES_SEED,
   RECOMENDACAO_PADRAO_POSTURA,
+  REGIOES_CORPORAIS,
   SINTOMAS_SEED,
-} from '../src/lib/seedData';
-import type { AvaliacaoSintomas, ContatoEmergencia } from '../src/types/vitale';
+} from '../src/models/catalogData';
+import type { AvaliacaoSintomas, ContatoEmergencia } from '../src/models/entities';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 
 test('CT-04 (BUG-01): fetchUserEvaluationHistory não exige índice composto e ordena triagens da mais recente para a mais antiga', () => {
-  const medicalServiceCode = fs.readFileSync(
-    path.join(projectRoot, 'src/lib/medicalService.ts'),
+  const medicalModelCode = fs.readFileSync(
+    path.join(projectRoot, 'src/models/medicalModel.ts'),
     'utf8'
   );
-  const fnMatch = medicalServiceCode.match(
+  const fnMatch = medicalModelCode.match(
     /export async function fetchUserEvaluationHistory[\s\S]*?\n\}/
   );
   assert.ok(fnMatch, 'Função fetchUserEvaluationHistory não encontrada');
@@ -142,33 +143,33 @@ test('CT-06 / CT-08 (BUG-03): Resolução de especialidades e recomendações pa
   assert.deepEqual(recFallback, [RECOMENDACAO_PADRAO_POSTURA]);
 });
 
-test('CT-06 (BUG-03): createSymptomEvaluation evita campos undefined e AuthContext trata limpeza de idade', () => {
-  const medicalServiceCode = fs.readFileSync(
-    path.join(projectRoot, 'src/lib/medicalService.ts'),
+test('CT-06 (BUG-03): createSymptomEvaluation evita campos undefined e userModel/SintomasController tratam limpeza e reenvio', () => {
+  const medicalModelCode = fs.readFileSync(
+    path.join(projectRoot, 'src/models/medicalModel.ts'),
     'utf8'
   );
   assert.match(
-    medicalServiceCode,
+    medicalModelCode,
     /\.\.\.\(s\.regiao_corporal \? \{ regiao_corporal: s\.regiao_corporal \} : \{\}\)/
   );
   assert.match(
-    medicalServiceCode,
+    medicalModelCode,
     /\.\.\.\(s\.especialidade_id \? \{ especialidade_id: s\.especialidade_id \} : \{\}\)/
   );
 
-  const authContextCode = fs.readFileSync(
-    path.join(projectRoot, 'src/contexts/AuthContext.tsx'),
+  const userModelCode = fs.readFileSync(
+    path.join(projectRoot, 'src/models/userModel.ts'),
     'utf8'
   );
-  assert.match(authContextCode, /deleteField\(\)/);
-  assert.match(authContextCode, /if \(!snap\.exists\(\)\)/);
+  assert.match(userModelCode, /deleteField\(\)/);
+  assert.match(userModelCode, /if \(!snap\.exists\(\)\)/);
 
-  const sintomasPageCode = fs.readFileSync(
-    path.join(projectRoot, 'src/app/sintomas/page.tsx'),
+  const sintomasControllerCode = fs.readFileSync(
+    path.join(projectRoot, 'src/controllers/useSintomasController.ts'),
     'utf8'
   );
-  assert.match(sintomasPageCode, /finally\s*\{\s*setEnviando\(false\);\s*\}/);
-  assert.match(sintomasPageCode, /triagemConcluidaRef\.current\s*=\s*true/);
+  assert.match(sintomasControllerCode, /finally\s*\{\s*setEnviando\(false\);\s*\}/);
+  assert.match(sintomasControllerCode, /triagemConcluidaRef\.current\s*=\s*true/);
 });
 
 test('CT-07: Normalização da lista de contatos de emergência preserva contato principal único', () => {
@@ -199,4 +200,41 @@ test('CT-07: Normalização da lista de contatos de emergência preserva contato
   assert.equal(normalizado.length, 1);
   assert.equal(normalizado[0].id, 'c2');
   assert.equal(normalizado[0].principal, true);
+});
+
+test('Regiões abdominais específicas: estomago, abdomen_central e baixo_ventre possuem sintomas, recomendações e pontos no mapa', () => {
+  const regioesAbdominais = ['estomago', 'abdomen_central', 'baixo_ventre'] as const;
+  const mapCode = fs.readFileSync(
+    path.join(projectRoot, 'src/views/components/AnatomicalMap.tsx'),
+    'utf8'
+  );
+
+  for (const regiao of regioesAbdominais) {
+    assert.ok(
+      REGIOES_CORPORAIS.some((r) => r.id === regiao),
+      `Região ${regiao} deve existir em REGIOES_CORPORAIS`
+    );
+    const sintomasDaRegiao = SINTOMAS_SEED.filter((s) => s.regiao_corporal === regiao);
+    assert.ok(
+      sintomasDaRegiao.length >= 2,
+      `Região ${regiao} deve possuir pelo menos 2 sintomas específicos`
+    );
+    assert.match(
+      mapCode,
+      new RegExp(`id:\\s*'${regiao}'`),
+      `Mapa anatômico deve incluir hotspot para ${regiao}`
+    );
+    assert.match(
+      mapCode,
+      new RegExp(`case\\s+'${regiao}'`),
+      `RegiaoIcon deve possuir ícone SVG para ${regiao}`
+    );
+  }
+
+  assert.ok(
+    RECOMENDACOES_SEED.some((r) => r.sintoma_id === 'sin_colica_intestinal')
+  );
+  assert.ok(
+    RECOMENDACOES_SEED.some((r) => r.sintoma_id === 'sin_dor_baixo_ventre')
+  );
 });

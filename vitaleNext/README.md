@@ -98,11 +98,17 @@ De acordo com as necessidades dos stakeholders, as funções essenciais do siste
 | **`RNF-03`** | Segurança e Privacidade (LGPD) | Comunicação via HTTPS/TLS, senhas gerenciadas exclusivamente pelo Firebase Authentication (nunca gravadas no Firestore) e isolamento estrito de leitura/escrita por `request.auth.uid` em `firestore.rules`. |
 | **`RNF-04`** | Compatibilidade Multiplataforma | Versão Web responsiva para navegadores modernos (Desktop e Mobile); aplicativo mobile compatível com Android 8.0+ e iOS 14+. |
 | **`RNF-05`** | Suporte Offline e Notificações Push | Notificações locais no app mobile para lembretes de medicamentos mesmo sem conexão com a internet. |
-| **`RNF-06`** | Escalabilidade e Manutenibilidade | Arquitetura desacoplada por serviços (`medicalService.ts`, `AuthContext.tsx`, `validation.ts`) e coleções NoSQL estruturadas para crescimento concorrente. |
+| **`RNF-06`** | Escalabilidade e Manutenibilidade | Arquitetura organizada no padrão **MVC** (`src/models/`, `src/controllers/`, `src/views/` e rotas finas em `src/app/`) e coleções NoSQL estruturadas para crescimento concorrente. |
 
 ---
 
-## 3. Arquitetura de Dados e Diagramas do Sistema
+## 3. Arquitetura MVC, Dados e Diagramas do Sistema
+
+### 3.0 Organização MVC (`src/`)
+* **Model (`src/models/`):** Entidades de domínio (`entities.ts`), esquemas Zod e sanitização (`validation.ts`), catálogo clínico (`catalogData.ts`), conexão Firebase (`firebase.ts`) e persistência/regras clínicas (`userModel.ts`, `medicalModel.ts`).
+* **Controller (`src/controllers/`):** Contexto de sessão (`AuthController.tsx`) e hooks controladores por fluxo (`useLoginController.ts`, `useCadastroController.ts`, `useSintomasController.ts`, `useRecomendacoesController.ts`, `usePerfilController.ts`).
+* **View (`src/views/`):** Telas puramente apresentacionais (`LoginView.tsx`, `CadastroView.tsx`, `SintomasView.tsx`, `RecomendacoesView.tsx`, `PerfilView.tsx`) e componentes reutilizáveis (`src/views/components/`).
+* **Rotas Next.js (`src/app/`):** Pontos de entrada finos do App Router que conectam cada URL à sua respectiva View.
 
 ### 3.1 Coleções no Cloud Firestore (`vitaleNext`)
 

@@ -13,7 +13,7 @@ import {
   loginSchema,
   perfilDadosSchema,
   sanitizeText,
-} from '../src/lib/validation';
+} from '../src/models/validation';
 
 const projectRoot = path.resolve(import.meta.dirname, '..');
 
@@ -248,11 +248,11 @@ test('SEC-05 / SEC-06: Ausência de rotas API/cookies CSRF e conformidade LGPD n
   }
 
   // Senha não é gravada no documento `users/{uid}` do Firestore
-  const authContextCode = readProjectFile('src/contexts/AuthContext.tsx');
-  const docBlockMatch = authContextCode.match(
+  const userModelCode = readProjectFile('src/models/userModel.ts');
+  const docBlockMatch = userModelCode.match(
     /const novoDocumento[\s\S]*?setDoc\(doc\(db, 'users'/
   );
-  assert.ok(docBlockMatch, 'Bloco novoDocumento não encontrado em AuthContext.tsx');
+  assert.ok(docBlockMatch, 'Bloco novoDocumento não encontrado em userModel.ts');
   assert.equal(docBlockMatch[0].includes('senha'), false);
 
   // Verificação das regras LGPD em firestore.rules

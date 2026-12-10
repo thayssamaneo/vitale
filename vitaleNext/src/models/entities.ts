@@ -8,6 +8,8 @@ export type RegiaoCorporalId =
   | 'garganta'
   | 'peito'
   | 'estomago'
+  | 'abdomen_central'
+  | 'baixo_ventre'
   | 'costas'
   | 'bracos'
   | 'pernas'
