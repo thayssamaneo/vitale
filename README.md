@@ -314,6 +314,11 @@ flowchart TB
 3. **Ponto de Melhoria UX (`AnatomicalMap`):** O mapa anatômico interativo (`AnatomicalMap.tsx`) contempla pontos clicáveis para quase todas as regiões, exceto `olhos_ouvidos` (disponível hoje apenas na lista lateral de regiões). Recomenda-se adicionar o hotspot de olhos/ouvidos na cabeça em uma próxima iteração.
 4. **Conformidade LGPD (`cpf`):** Como o campo `cpf` é opcional e não é utilizado na tela `/perfil`, recomenda-se avaliar se sua persistência no documento `users/{uid}` é estritamente necessária ou se deve ser mascarada/armazenada apenas quando exigida por integração clínica futura.
 
+### 4.6 IA nos testes
+
+**Prompt de testes:**
+"Com base no readme anexado, analise o projeto e os resultados obtidos nos testes realizados (presente no readme) e corrija-os atualizando o readme. Além disso atue como um agente de testes e execute os testes restantes e outros que julgar válidos, valide os resultados atualizando o readme. Me forneça previamente os testes a serem realizados e correções para aprovação. No fim, me forneça o arquivo readme e atualize o código do projeto."
+
 ---
 
 ## 5. Como Executar Localmente
