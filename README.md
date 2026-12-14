@@ -7,6 +7,10 @@
 
 ---
 
+## Demonstração
+
+[▶️ Assistir ao vídeo da Vitale](./remotionOutput/out/vitale-web-mobile.mp4)
+
 ## 0. Pesquisas — Principais problemas relacionados ao acesso de idosos a conteúdos de saúde
 
 ### 0.1 Interfaces Inacessíveis e Falta de Design Inclusivo (UI/UX)
